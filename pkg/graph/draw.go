@@ -251,20 +251,8 @@ func (g *graph) drawLine(d *drawing, from drawingCoord, to drawingCoord, offsetF
 
 // Draw lays out and renders a parsed graph as text.
 func Draw(properties *Properties) string {
-	g := mkGraph(properties.data, properties.nodeSpecs)
-	g.setStyleClasses(properties)
-	g.paddingX = properties.paddingX
-	g.paddingY = properties.paddingY
-	g.useAscii = properties.useAscii
-	g.setSubgraphs(properties.subgraphs)
-	g.createMapping()
-	d := g.draw()
-	if properties.ShowCoords {
-		d = d.debugDrawingWrapper()
-		d = d.debugCoordWrapper(g)
-	}
-	s := drawingToString(d)
-	return s
+	g := newMappedGraph(properties)
+	return drawingToString(g.drawWithOverlay(properties.ShowCoords))
 }
 
 func drawBox(n *node, g graph) *drawing {

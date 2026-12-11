@@ -37,6 +37,15 @@ type Properties struct {
 	paddingY         int
 	subgraphs        []*textSubgraph
 	useAscii         bool
+
+	// direction is the direction token as written ("TD", "TB", "BT",
+	// "LR", "RL"), or "" when the header has none. graphDirection holds
+	// the axis classic lays out along.
+	direction string
+	// line is the 1-based source line of the statement being parsed.
+	line int
+	// edgeCount numbers edges in creation order (textEdge.seq).
+	edgeCount int
 }
 
 type textNode struct {
@@ -50,6 +59,8 @@ type graphNodeSpec struct {
 	label           graphLabel
 	labelIsExplicit bool
 	styleClass      string
+	line            int  // source line of the first mention
+	fallback        bool // created from a line taken whole as a node
 }
 
 type textEdge struct {
@@ -59,6 +70,8 @@ type textEdge struct {
 	isBidirectional bool
 	stroke          edgeStroke
 	head            edgeHead
+	line            int // source line
+	seq             int // position in creation order over all edges
 }
 
 type textSubgraph struct {
@@ -68,6 +81,7 @@ type textSubgraph struct {
 	nodes    []string
 	parent   *textSubgraph
 	children []*textSubgraph
+	line     int // source line of the subgraph statement
 }
 
 func parseSubgraphHeader(header string) textSubgraph {
@@ -264,7 +278,18 @@ func setArrowWithStyle(lhs, rhs []textNode, label string, isBidirectional bool, 
 	log.Debug("Setting arrow from ", lhs, " to ", rhs, " with label ", label)
 	for _, l := range lhs {
 		for _, r := range rhs {
-			setData(l, textEdge{l, r, label, isBidirectional, stroke, head}, gp.data, gp.nodeSpecs)
+			edge := textEdge{
+				parent:          l,
+				child:           r,
+				label:           label,
+				isBidirectional: isBidirectional,
+				stroke:          stroke,
+				head:            head,
+				line:            gp.line,
+				seq:             gp.edgeCount,
+			}
+			gp.edgeCount++
+			setData(l, edge, gp.data, gp.nodeSpecs)
 		}
 	}
 	return rhs
@@ -529,10 +554,12 @@ func (gp *Properties) parseString(line string) ([]textNode, error) {
 // "web"; it selects how node styles are rendered.
 func Parse(mermaid, styleType string) (*Properties, error) {
 	rawLines := splitGraphLines(mermaid)
+	rawLineNumbers := graphLineStarts(mermaid, rawLines)
 
 	// Process lines to remove comments
 	lines := []string{}
-	for _, line := range rawLines {
+	lineNumbers := []int{}
+	for i, line := range rawLines {
 		// Stop processing at "---" separator (used in test files)
 		if line == "---" {
 			break
@@ -550,6 +577,7 @@ func Parse(mermaid, styleType string) (*Properties, error) {
 		// Skip empty lines after comment removal
 		if len(strings.TrimSpace(line)) > 0 {
 			lines = append(lines, line)
+			lineNumbers = append(lineNumbers, rawLineNumbers[i])
 		}
 	}
 
@@ -614,6 +642,7 @@ func Parse(mermaid, styleType string) (*Properties, error) {
 	// reversal (RL renders left-to-right, BT top-down).
 	properties.graphDirection = "TD"
 	if len(fields) == 2 {
+		properties.direction = fields[1]
 		switch fields[1] {
 		case "LR", "RL":
 			properties.graphDirection = "LR"
@@ -624,6 +653,8 @@ func Parse(mermaid, styleType string) (*Properties, error) {
 		}
 	}
 	lines = lines[1:]
+	// Lines were only ever dropped from the front.
+	lineNumbers = lineNumbers[len(lineNumbers)-len(lines):]
 
 	// Track subgraph context using a stack
 	subgraphStack := []*textSubgraph{}
@@ -632,8 +663,9 @@ func Parse(mermaid, styleType string) (*Properties, error) {
 	classDefRegex := regexp.MustCompile(`^classDef(?:\s|$)`)
 
 	// Iterate over the lines
-	for _, line := range lines {
+	for i, line := range lines {
 		trimmedLine := strings.TrimSpace(line)
+		properties.line = lineNumbers[i]
 
 		// Check for subgraph start
 		if match := subgraphRegex.FindStringSubmatch(trimmedLine); match != nil {
@@ -644,6 +676,7 @@ func Parse(mermaid, styleType string) (*Properties, error) {
 				label:    header.label,
 				nodes:    []string{},
 				children: []*textSubgraph{},
+				line:     properties.line,
 			}
 
 			// Set parent relationship if we're nested
@@ -684,12 +717,17 @@ func Parse(mermaid, styleType string) (*Properties, error) {
 			log.Debugf("Parsing remaining text to node %v", line)
 			node := parseNode(line)
 			addNode(node, properties.data, properties.nodeSpecs)
+			if !existingNodes[node.name] {
+				properties.markFallback(node.name)
+			}
 		} else {
 			// Ensure all returned nodes are in the map
 			for _, node := range nodes {
 				addNode(node, properties.data, properties.nodeSpecs)
 			}
 		}
+
+		properties.setNewNodeLines(existingNodes)
 
 		// Add all new nodes to current subgraph(s)
 		if len(subgraphStack) > 0 {

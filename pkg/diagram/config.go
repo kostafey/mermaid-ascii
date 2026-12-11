@@ -31,6 +31,9 @@ type Config struct {
 	// MaxWidth limits graph output width; zero disables fitting.
 	MaxWidth int
 
+	// Layout names the graph layout: "classic" (or "" for the default).
+	Layout string
+
 	// StyleType determines output format for graph diagrams ("cli" or "html")
 	// This controls whether graphs use colored output (html) or plain text (cli)
 	StyleType string
@@ -165,6 +168,9 @@ func (c *Config) Validate() error {
 	}
 	if c.MaxWidth < 0 {
 		return &ConfigError{Field: "MaxWidth", Value: c.MaxWidth, Message: "must be positive or zero to disable"}
+	}
+	if c.Layout != "" && c.Layout != "classic" {
+		return &ConfigError{Field: "Layout", Value: c.Layout, Message: "must be \"classic\""}
 	}
 	if c.StyleType != "cli" && c.StyleType != "html" {
 		return &ConfigError{Field: "StyleType", Value: c.StyleType, Message: "must be \"cli\" or \"html\""}

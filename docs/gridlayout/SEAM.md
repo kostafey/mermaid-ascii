@@ -1,8 +1,10 @@
 # The seam: a layout interface for `pkg/graph`
 
-Status: proposal for review (task step 2). Code references are to
-`4490283` on branch `gridlayout`. This document covers §5.1: what changes in
-upstream's code so that a second layout can sit beside the existing one.
+Status: reviewed in step 2, implemented in step 3. Code references in §1
+and §7 are to `4490283` on branch `gridlayout`, before the seam. This
+document covers §5.1: what changes in upstream's code so that a second
+layout can sit beside the existing one. Where the implementation differs
+from the plan reviewed in step 2, the text says so.
 Field-level detail of `Placed` cells and of the hints belongs to
 `DESIGN.md`; here they appear only as far as the seam needs them.
 
@@ -116,7 +118,6 @@ type Model struct {
 	Edges     []Edge
 	Groups    []Group
 	Classes   map[string]map[string]string // classDef name -> style properties; lookup only, never iterated
-	Hints     Hints                        // empty after the seam; filled in §5.3
 }
 
 type Node struct {
@@ -124,15 +125,15 @@ type Node struct {
 	Label    []string // display lines (after <br> and \n splitting)
 	Class    string   // classDef name or ""
 	Line     int      // 1-based source line of the first mention
-	Fallback bool     // created only because a line could not be parsed (parse.go:684-686)
+	Fallback bool     // created from a line taken whole as a node (parse.go:684-686)
 }
 
 type Edge struct {
 	From, To int    // indexes into Nodes
 	Label    string // source text; line splitting is the layout's job
 	Stroke   Stroke // Solid, Dotted, Thick
-	Head     Head   // at To: Arrow, Circle, Cross, None
-	Tail     Head   // at From: None unless the edge is bidirectional
+	Head     Head   // at To: HeadNone, HeadArrow, HeadCircle, HeadCross
+	Tail     Head   // at From: HeadNone unless the edge is bidirectional, then as Head
 	Line     int
 }
 
@@ -165,15 +166,19 @@ Notes on the choices:
   `subgraph` only on its first mention (parse.go:694-716). A node mentioned
   before a `subgraph` and referenced inside it stays outside. `Model`
   carries this as is.
-- **`Fallback`** marks nodes made from lines the parser did not understand:
-  `class A foo`, `style B fill:#f00` and `linkStyle 0 ...` each become a node
-  named after the whole line today. The easy layout needs to tell them apart:
-  it ignores `class`/`style`/`linkStyle` lines with an `info` and reports
-  any other unreadable line as a `syntax` error (DESIGN.md §8). Classic
-  ignores the mark, so it belongs in the seam.
+- **`Fallback`** marks nodes made from a line that is not an edge
+  statement and was taken whole as one node. That covers a lone node
+  declaration (`A`, `A[label]:::cls`), which is valid, and lines the parser
+  did not understand: `class A foo`, `style B fill:#f00` and
+  `linkStyle 0 ...` each become a node named after the whole line today.
+  The easy layout tells them apart by `ID`: it ignores
+  `class`/`style`/`linkStyle` lines with an `info`, accepts a plain node
+  id, and reports anything else as a `syntax` error (DESIGN.md §8).
+  Classic ignores the mark. The mark is set only where the node is created,
+  so a later `A[new label]` line does not set it on an existing `A`.
 - **Added later, not in the seam:** `Edge.Constraint`, `Edge.Hidden`,
-  `Node.Shape`, `Model.Caption` and the `Hints` types (DESIGN.md §6.1,
-  §9.2). Each arrives with the step that first fills it.
+  `Node.Shape`, `Model.Caption`, and `Model.Hints` with its types
+  (DESIGN.md §6.1, §9.2). Each arrives with the step that first fills it.
 - **Not in `Model`:** padding, border padding, charset, colour output
   (`styleType`) and the coordinate overlay are `Options`. The
   `paddingX = N` lines that `Parse` reads from the source stay a
@@ -195,7 +200,7 @@ type Options struct {
 type Diagnostic struct {
 	Severity Severity // Info, Warning, Error
 	Code     string   // stable codes, docs/gridlayout/DIAGNOSTICS.md
-	Subject  Subject  // Node, Edge, Group (ids) and Line
+	Subject  Subject  // Node, Edge ("From->To"), Group and Line; empty fields do not apply
 	Message  string
 	Fixes    []string
 }
@@ -223,7 +228,9 @@ type Placed struct {
 ```
 
 The cell kinds (segment, corner, crossing, joint, arrowhead) and how a cell
-records which sides it connects are defined in `DESIGN.md`.
+records which sides it connects are defined in `DESIGN.md` §2.4; the seam
+adds those types to `graphmodel` as they are written there, so that
+`Placed` is complete from the start.
 
 ## 3. Decision: classic keeps its own drawing
 
@@ -249,8 +256,10 @@ Why a rewrite would be needed:
 
 What classic's `Placed` contains after the seam: `Width`, `Height`, `Text`,
 every node box (`node.drawingCoord` after offsets, size from `node.drawing`),
-and every group rectangle (`subgraph.minX..maxY` after offsets). `Edges` stay
-empty. If the comparison report (§6) later wants bends and crossings for
+and every group rectangle (`subgraph.minX..maxY` after offsets; zero for a
+group classic does not draw). `Edges` is nil, and the label positions
+(`NodeBox.Lines`, `GroupBox.Label`) are empty. With `--coords`, `Text`,
+`Width` and `Height` include the overlay and the boxes do not. If the comparison report (§6) later wants bends and crossings for
 classic too, an extractor can fill edge cells by calling the same
 `drawPath`, `edgeDrawingCoord` and `labelBounds` functions read-only. It
 would mark shared cells as crossing or joint by overlap, an approximation of
@@ -274,20 +283,28 @@ files.
    `? .../pkg/graphmodel [no test files]`.
 
 2. **Record what the parser loses** (parse.go, additive only):
-   - `splitGraphLinesNumbered` returns the logical lines and the physical
-     line each starts on; `splitGraphLines` becomes a wrapper with the same
-     signature (two tests call it).
-   - `Parse` keeps the line numbers aligned through the `---` cut, comment
-     removal, padding directives and the header line, and stores the current
-     line in `Properties` before each `parseString`/`addNode` call
-     (parse.go:679-691), so the recursive handlers need no new parameter.
-   - `textEdge` gains `line` and `seq` (a counter in `Properties` incremented
-     in `setData`); the positional literal at parse.go:267 becomes keyed.
-   - `graphNodeSpec` gains `line` (set on first `rememberNode`) and
-     `fallback` (set when the node is created at parse.go:685-686).
+   - `graphLineStarts` (in the new `model.go`) returns the physical line
+     each logical line of `splitGraphLines` starts on, by walking the
+     logical lines and the separators between them. *Changed from the plan:*
+     the plan made `splitGraphLines` a wrapper of a numbered copy, which
+     would have rewritten an upstream function; this leaves it untouched.
+   - `Parse` keeps a line number beside each line through the `---` cut and
+     comment removal. Padding directives and the header are only ever
+     dropped from the front, so one re-slice before the statement loop
+     realigns the numbers. The loop stores the current line in `Properties`
+     before parsing a statement, so the recursive handlers need no new
+     parameter.
+   - `textEdge` gains `line` and `seq`; `seq` comes from a counter in
+     `Properties` incremented in `setArrowWithStyle`, the one place edges
+     are made. The positional literal at parse.go:267 becomes keyed.
+   - `graphNodeSpec` gains `line` and `fallback`. After each statement,
+     every node that was not in `data` before it gets the statement's line
+     (`setNewNodeLines`, reusing the `existingNodes` set the loop already
+     builds for subgraph membership); `fallback` is set when the node is
+     created at parse.go:685-686 (`markFallback`).
    - `textSubgraph` gains `line`.
    - `Properties` gains `direction` with the token as written (`TD`, `TB`,
-     `BT`, `LR`, `RL`). `graphDirection` is unchanged.
+     `BT`, `LR`, `RL`, or empty). `graphDirection` is unchanged.
 
    No layout code reads the new fields. Guard: `parse_test.go` (reads
    `data`, `nodeSpecs`, `subgraphs`, `graphDirection` directly and compares
@@ -306,23 +323,30 @@ files.
    Guard: a new test, `TestModelRoundTrip`, renders every file under
    `pkg/graph/testdata/{ascii,extended-chars,multibyte}` both as
    `Draw(p)` and as `Draw(fromModel(p.Model()))` with the file's padding and
-   both charsets, and requires equal bytes.
+   both charsets, and requires equal bytes. It also requires
+   `fromModel(m).Model()` to equal `m`. `TestModelFromMermaid` and
+   `TestModelNodeOrderFollowsEdgeExpansion` pin lines, order, kinds,
+   groups and `Fallback` on hand-written sources.
 
 4. **The `Classic` layout** in a new file `pkg/graph/classic.go`:
    `Classic.Place` runs `fromModel`, applies `Options`, builds and maps the
    graph, draws, and fills `Placed` as in §3. To share the body of `Draw`
    rather than copy it, `Draw` (draw.go:253-268) is split into
-   `newMappedGraph(p) *graph` (lines 254-260) and the rest. This is the one
-   edit to existing layout code; it keeps `Draw`'s signature and behaviour.
+   `newMappedGraph(p) *graph` (lines 254-260) and `drawWithOverlay` (the
+   rest), both in `classic.go`; `Draw` keeps its signature and is two lines.
+   This is the one edit to existing layout code.
    Index alignment: `g.nodes` is not in `Model.Nodes` order (`mkGraph` adds
    children as it meets them: `A-->B; C-->D; A-->E` gives `g.nodes = A B E C D`
    while `data` keys are `A B C D E`), so `Placed.Nodes` is filled by name.
    Guard: `TestModelRoundTrip` extended to compare `Classic.Place(...).Text`
-   with `Draw(p)`.
+   with `Draw(p)`, and to check that every box lies on the canvas and every
+   group rectangle contains its members' boxes.
 
-5. **Route `pkg/render` through the interface.** `GraphDiagram` keeps the
-   `Properties` and builds the `Model` in `Parse`. `Render` maps
-   `diagram.Config` to `Options` and calls `Classic{}.Place`. The
+5. **Route `pkg/render` through the interface.** `GraphDiagram` builds the
+   `Model` in `Parse` and keeps only the `Model`: the padding directives
+   that `Properties` reads from the source were overridden by `Apply` on
+   every render anyway. `Render` maps `diagram.Config` to `Options` and
+   calls the layout `config.Layout` names, `Classic{}` for now. The
    `--max-width` retry stays in the adapter around `Place` (same rule:
    compact padding 1/1, same `WidthStatus`). `diagram.Config` gains
    `Layout string` (`""` or `"classic"` accepted; `Validate` rejects anything
@@ -359,7 +383,8 @@ After the seam, for the default (classic) layout:
 
 1. Every test in `docs/gridlayout/baseline-tests.txt` exists and passes. With
    the jq command in `BASELINE.md`, the diff against the baseline shows only
-   added lines (`TestModelRoundTrip` and its subtests).
+   added lines (`TestModelRoundTrip` and its subtests, and the other new
+   tests of §4).
 2. `go test ./...` prints the same lines as the baseline, plus one line for
    the new `pkg/graphmodel` package. A literally unchanged output is
    impossible once a package is added; this is the closest equivalent.
@@ -370,6 +395,28 @@ After the seam, for the default (classic) layout:
    the exit code. Repeat after every move and diff. The script lives in the
    scratchpad, not in the repository.
 4. `go vet ./...` and `gofmt -l .` stay clean.
+
+### Result (step 3)
+
+The moves went into one commit, as the task asks for one commit per step,
+so the guards ran on the finished seam rather than after each move.
+
+1. Test list: 0 results removed, 155 added, all `pass` (892 → 1047): 149
+   from `TestModelRoundTrip` (one per golden file, three per directory, one
+   top level), `TestModelFromMermaid`,
+   `TestModelNodeOrderFollowsEdgeExpansion`, `TestModelDirections`,
+   `TestGraphLineStarts`, `TestConfigLayoutValidation`,
+   `TestGraphLayoutSelection`.
+2. `go test ./...` prints the baseline lines plus
+   `? .../pkg/graphmodel [no test files]`.
+3. CLI: 145 files × 9 flag sets (no flags, `--ascii`, `-x 1 -y 1`,
+   `-x 2 -y 1 --ascii`, `-p 2`, `-p 0`, `--coords`, `--max-width 40`,
+   `--max-width 40 --ascii`), each run under `timeout 10`. The baseline
+   binary was built from `git archive` of the commit before the seam. The
+   two snapshots are byte-identical (1305 runs, 596,667 bytes). 1278 runs
+   exit 0. The other 27 are `--coords` runs that never finish, before the
+   seam as after (§7), so for those only the timeout is compared.
+4. `go vet ./...` and `gofmt -l .` are clean.
 
 ## 7. Awkward spots in upstream's structure
 
@@ -410,3 +457,11 @@ After the seam, for the default (classic) layout:
   `go-runewidth`. Classic misplaces Cyrillic edge labels; the easy layout
   must not inherit this.
 - **`node.drawn` is never set**, so the check at graph.go:607 is dead.
+- **`--coords` never finishes on 27 of the 145 graph fixtures** (20 of the
+  21 subgraph fixtures, `cjk_matrix` and `cjk_td` in both charsets,
+  `graph_tb_direction`, the two wide TB fan-out label fixtures). The overlay
+  loops in `debugCoordWrapper` (draw.go:654 and :662) advance by `columnWidth[x]` and `rowHeight[y]`,
+  which are 0 past the last grid column or row. When the drawing is wider
+  or taller than the grid's sum, which subgraph offsets and canvas growth
+  make it, the loop condition stays true forever. This is a candidate for a
+  fourth upstream fix; the seam leaves it as it is.

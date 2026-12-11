@@ -7,6 +7,7 @@ import (
 	"github.com/AlexanderGrooff/mermaid-ascii/pkg/diagram"
 	"github.com/AlexanderGrooff/mermaid-ascii/pkg/er"
 	"github.com/AlexanderGrooff/mermaid-ascii/pkg/graph"
+	"github.com/AlexanderGrooff/mermaid-ascii/pkg/graphmodel"
 	"github.com/AlexanderGrooff/mermaid-ascii/pkg/sequence"
 )
 
@@ -63,7 +64,7 @@ func (sd *SequenceDiagram) Type() string {
 }
 
 type GraphDiagram struct {
-	properties  *graph.Properties
+	model       *graphmodel.Model
 	widthStatus WidthStatus
 }
 
@@ -72,36 +73,68 @@ func (gd *GraphDiagram) Parse(input string) error {
 	if err != nil {
 		return err
 	}
-	gd.properties = properties
+	model := properties.Model()
+	gd.model = &model
 	return nil
 }
 
 func (gd *GraphDiagram) Render(config *diagram.Config) (string, error) {
-	if gd.properties == nil {
+	if gd.model == nil {
 		return "", fmt.Errorf("graph diagram not parsed: call Parse() before Render()")
 	}
 
 	if config == nil {
 		config = diagram.DefaultConfig()
 	}
+	layout, err := graphLayout(config.Layout)
+	if err != nil {
+		return "", err
+	}
 
 	gd.widthStatus = WidthStatus{Requested: config.MaxWidth > 0, Limit: config.MaxWidth}
-	gd.properties.Apply(config)
-	output := graph.Draw(gd.properties)
+	options := graphOptions(config)
+	placed, _ := layout.Place(*gd.model, options)
+	output := placed.Text
 	gd.widthStatus.Width = displayWidth(output)
 	gd.widthStatus.Met = !gd.widthStatus.Requested || gd.widthStatus.Width <= gd.widthStatus.Limit
 	if gd.widthStatus.Requested && !gd.widthStatus.Met {
-		compactConfig := *config
-		compactConfig.PaddingBetweenX = 1
-		compactConfig.PaddingBetweenY = 1
-		gd.properties.Apply(&compactConfig)
-		output = graph.Draw(gd.properties)
+		options.PaddingX = 1
+		options.PaddingY = 1
+		placed, _ = layout.Place(*gd.model, options)
+		output = placed.Text
 		gd.widthStatus.Compacted = true
 		gd.widthStatus.Width = displayWidth(output)
 		gd.widthStatus.Met = gd.widthStatus.Width <= gd.widthStatus.Limit
 	}
 
 	return output, nil
+}
+
+// graphLayout returns the layout config.Layout names.
+func graphLayout(name string) (graphmodel.Layout, error) {
+	switch name {
+	case "", "classic":
+		return graph.Classic{}, nil
+	default:
+		return nil, fmt.Errorf("unknown graph layout %q", name)
+	}
+}
+
+// graphOptions takes the layout settings from config.
+func graphOptions(config *diagram.Config) graphmodel.Options {
+	styleType := config.StyleType
+	if styleType == "" {
+		styleType = "cli" // what Parse was given
+	}
+	return graphmodel.Options{
+		PaddingX:      config.PaddingBetweenX,
+		PaddingY:      config.PaddingBetweenY,
+		BorderPadding: config.BoxBorderPadding,
+		ASCII:         config.UseAscii,
+		StyleType:     styleType,
+		MaxWidth:      config.MaxWidth,
+		ShowCoords:    config.ShowCoords,
+	}
 }
 
 func (gd *GraphDiagram) WidthStatus() WidthStatus {
