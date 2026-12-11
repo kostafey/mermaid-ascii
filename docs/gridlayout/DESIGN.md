@@ -1,0 +1,628 @@
+# The `easy` layout: Go design
+
+Status: proposal for review (task step 2). [ALGORITHM.md](ALGORITHM.md)
+describes what Graph::Easy does; this document says what the Go code does,
+where it keeps Graph::Easy's behaviour and where it departs from it.
+[SEAM.md](SEAM.md) defines how the existing code is split to make room;
+the types it introduces (`pkg/graphmodel`) are used here as they are.
+Section 13 lists the decisions that need the user.
+
+## 1. Packages
+
+```
+pkg/graphmodel        Model, Placed, Options, Diagnostic, Layout (SEAM.md §2)
+pkg/graph             Mermaid parser, Properties.Model(), Classic layout (upstream + seam)
+pkg/dot               DOT subset parser → Model                          (new)
+pkg/gridlayout        the easy engine: Place(Model, Options) → Placed     (new)
+pkg/gridlayout/verify property checker over Model + Placed + text        (new)
+pkg/render            picks syntax and layout, draws, maps diagnostics
+cmd                   --layout, --from, --diagnostics, --partial, --timeout, --verify
+```
+
+`pkg/gridlayout` imports only `graphmodel`, the standard library and
+`go-runewidth` (already a dependency). No new module is added anywhere.
+
+Inside `pkg/gridlayout`, one file per phase of ALGORITHM.md:
+
+| File | Phase | ALGORITHM.md |
+|---|---|---|
+| `engine.go` | `Place`, options, the width ladder (§7) | — |
+| `prepare.go` | node sizes in cells | §1 |
+| `rank.go` | ranks | §2 |
+| `chain.go` | chains | §3 |
+| `queue.go` | the action queue | §4 |
+| `run.go` | running it, undo log, backtracking | §5 |
+| `place.go` | node placement, hints | §6 |
+| `route.go`, `astar.go`, `heap.go` | shortcuts, self-loops, A* | §7 |
+| `straighten.go` | straightening | §8 |
+| `label.go` | edge label cells | new (task §5.2.6) |
+| `group.go` | group blocks | replaces §10 |
+| `size.go` | grid cells to character cells → `Placed` | §11.1 |
+| `draw.go` | `Placed` → text | §11.2 |
+
+## 2. Data model
+
+### 2.1 Rules
+
+- **Records by index, no pointers between them.** Nodes, edges, groups and
+  chains are slices; a reference is an `int` index (`-1` for none).
+  Index order is `Model` order (SEAM.md §2: first appearance after edge
+  expansion), the one total order every tie is broken by.
+- **Maps are for lookup only.** No `range` over a map decides anything. A
+  test type-checks `pkg/gridlayout` with `go/types` (standard library) and
+  fails on any `range` whose operand is a map, so this cannot regress.
+- **Every sort is total.** Comparators end with an index, and `sort.Slice`
+  is never given a comparator with ties (`slices.SortStableFunc` where the
+  input order is itself the tie-break).
+- **The heap is FIFO on ties** by an insertion counter in its key, so its
+  order is explicit rather than an accident of the implementation.
+
+### 2.2 The cell grid
+
+```go
+type Coord struct{ X, Y int }          // grid cell; may be negative while laying out
+
+type Grid struct {
+    at map[Coord]Occupant              // lookup only
+}
+
+type Occupant struct {
+    Node  int        // node index, or -1
+    Edges [2]EdgeRef // up to two edge pieces: one, or two at a crossing/joint
+    Group int        // group whose border runs here, or -1 (§5)
+}
+
+type EdgeRef struct {
+    Edge  int        // edge index, or -1
+    Piece int        // index into that edge's Path
+}
+```
+
+A node occupies all `cx × cy` cells of its block (Graph::Easy's filler
+cells become plain references to the same node). Ordered iteration, when a
+phase needs one, goes through a row-major sorted slice of the occupied
+coordinates (ALGORITHM.md §12, item 12).
+
+### 2.3 Node, edge, chain records
+
+```go
+type node struct {
+    cx, cy     int     // size in cells (§3.1)
+    pos        Coord   // top-left, valid if placed
+    placed     bool
+    rank       int     // §3.2
+    chain      int     // chain index
+    next       int     // next node in its chain, -1
+    try        int     // candidates to skip on re-placement (§3.6)
+    placedStep int     // undo-log position of its placement
+    group      int     // innermost group, -1
+}
+
+type edge struct {
+    from, to   int
+    path       []Piece // in order from source to target
+    labelPiece int     // index into path, -1 (§3.8)
+    routed     bool
+    hidden     bool    // DOT style=invis: takes part in placement, not routed
+}
+
+type Piece struct {
+    At    Coord
+    Sides Sides   // which neighbours the line continues to: N|E|S|W
+    Start Sides   // side facing the source node, if this is the first piece
+    End   Sides   // side facing the target node (arrowhead), if last
+    Label bool
+}
+
+type Sides uint8 // bit set: N=1, E=2, S=4, W=8
+```
+
+`Sides` replaces Graph::Easy's numbered cell types (ALGORITHM.md §7.1):
+`E|W` is `HOR`, `N|S` is `VER`, two adjacent bits a corner, three bits a
+joint or a loop piece. A crossing is a grid cell whose `Occupant` holds two
+pieces with `E|W` and `N|S`. A self-loop is a single piece whose `Sides`
+point back into the node on two sides (Graph::Easy's `LOOP_*`).
+
+### 2.4 `Placed`, in character cells
+
+`Placed` (SEAM.md §2) is filled by `size.go` and is the only input of the
+drawing and the checker:
+
+```go
+type Rect struct{ X, Y, W, H int }      // characters, border included
+
+type NodeBox struct {
+    Rect  Rect
+    Lines []TextAt                      // label lines with their positions
+}
+
+type EdgeCells struct {
+    Cells []EdgeCell                    // every character of the line, source to target
+    Label []TextAt                      // label lines, on the edge's own cells (§3.8)
+}
+
+type EdgeCell struct {
+    X, Y  int
+    Kind  CellKind                      // Segment, Corner, Crossing, Joint, Arrowhead
+    Sides Sides                         // directions the line continues; for an arrowhead, the side it points to
+}
+
+type GroupBox struct {
+    Rect  Rect
+    Label TextAt                        // on the top border
+}
+
+type TextAt struct{ X, Y int; Text string }   // X, Y of the first column; width by go-runewidth
+```
+
+A character position appears in at most one `EdgeCell` per edge; two edges
+share a position only as a `Crossing` (perpendicular straight segments) or
+a `Joint`. These are the facts the checker verifies (task §6).
+
+## 3. The engine, phase by phase
+
+`Place(m Model, o Options) (Placed, []Diagnostic)` converts `Model` into
+records, runs §3.1–§3.9, and on success the width ladder (§7). Each phase
+is a function over the records; none reads source text.
+
+### 3.1 Node sizes in cells
+
+As Graph::Easy `_grow` (ALGORITHM.md §1): a node with four or more edge
+ends grows to a multi-cell block, so that every edge gets its own port.
+Without this a node with a fan-out of four or more cannot be routed, and
+fan-out is the shape the task is about. The `rows`/`columns` attributes
+are not ported (neither syntax has them). **Decision needed (§13 Q1):**
+the task lists "multi-cell nodes" as out of scope; this keeps the
+automatic growth and drops only the user-set sizes.
+
+### 3.2 Ranks
+
+`_assign_ranks` with the orders of ALGORITHM.md §12. Graph::Easy's heap
+quirk (ALGORITHM.md §2, D1) makes ranks depth-first. Ranks only order
+chains and predecessors (and nothing visible depends on their exact value)
+unless hints are given, so **two options (§13 Q2):** keep the quirk, or
+rank by longest path from the sources, which `@same-rank` and
+`rank=min|max` need anyway (§6). Edges with `constraint=false` do not count
+as predecessor links here.
+
+### 3.3 Chains
+
+`_find_chains`, `_follow_chain`, `merge` as described, with name tie-breaks
+replaced by index (ALGORITHM.md §12, items 7–9). Graph::Easy's chain
+merging has a stale `len` on partially absorbed chains (ALGORITHM.md §3);
+the Go chain recounts. `constraint=false` edges are not followed.
+
+### 3.4 The action queue
+
+As ALGORITHM.md §4, with the two hash-ordered sorts made total (§12,
+items 1–2). Actions are values in a slice:
+
+```go
+type action struct {
+    kind   actionKind // place, chain, trace
+    node   int
+    parent int        // chain parent, -1
+    edge   int        // orienting edge for place/chain; the edge for trace
+}
+```
+
+There is no `SPLICE`: groups are handled during placement (§5).
+
+### 3.5 Running the queue: undo log and backtracking
+
+Every change to the grid goes through an undo log: place a node, add an
+edge's pieces, turn a cell into a crossing. Each entry can be reverted.
+
+```
+for each action in the queue:
+    place/chain: place the node (never fails, §3.6)
+    trace:       place unplaced ends, then route (§3.7)
+                 on failure → backtrack(edge)
+backtrack(e):
+    snapshot := current state
+    for n in ends of e that were placed by an earlier place/chain action,
+            most recently placed first:
+        while n has untried candidates and the budget is not spent:
+            revert the log to just before n was placed
+            n.try++
+            requeue n's action, then the actions undone, in their order
+            replay up to and including e's trace
+            if e routed and no edge that routed before fails now: return ok
+    restore snapshot; report edge-unroutable for e; leave e unrouted; continue
+```
+
+- **Budget:** at most `len(candidates(n))` tries per node and `4 × nodes`
+  re-placements in all. Both are counts, so the result does not depend on
+  timing; `--timeout` (§8) is a separate safety net.
+- **Never drop silently:** an edge that stays unrouted is an `error`
+  diagnostic; the queue goes on so that everything else is placed, and the
+  CLI exits 4.
+- Graph::Easy has no working backtracking (ALGORITHM.md §5); this is new,
+  and it is where `try` and the candidate order of §3.6 start to matter.
+
+### 3.6 Node placement
+
+`_find_node_place` as ALGORITHM.md §6, with D2–D4 fixed, and with these
+additions:
+
+- **Candidates are a list** built once per call: user-rank/hint positions,
+  chained positions, `(0,0)`, near predecessors and successors, then the
+  fallback column walk. `try` skips that many *positions* (D2).
+- **Hints** (§6) filter and order the list; the fallback walk respects the
+  rank coordinate of a node with a same-rank hint.
+- **Group blocks** (§5): a node outside a group cannot be placed inside the
+  group's reserved rectangle, and a member cannot be placed outside it.
+- `_clear_tries` (no node in the 8-neighbourhood) is kept: it guarantees
+  the free channel between nodes that edges and labels run in.
+
+### 3.7 Edge routing
+
+As ALGORITHM.md §7: self-loop table, the straight and one-bend shortcuts,
+then A*. Kept: the cost model (step 1, bend +6, crossing +30), the
+heuristic (Manhattan +1 for a bend), the neighbour order (right, down,
+left, up), crossing only straight through a plain straight piece, the
+search box of the occupied area plus one cell, straightening (§8 of
+ALGORITHM.md, rewritten on an explicit step list, D8–D9).
+
+Changed: D6, D7 (cost bookkeeping) and D11 (an exhausted search is a
+failure, not an empty success). **D5 is a decision (§13 Q3):** proper A*
+relaxation finds cheaper paths but departs further from Graph::Easy's
+choices.
+
+**Joints.** Graph::Easy makes joints only for edges sharing a numbered port
+(ALGORITHM.md §7.6), which neither Mermaid nor our DOT subset can express.
+The engine therefore makes no joints in v1; `Placed` and the drawing keep
+the `Joint` kind so that automatic bundling (several edges from one node
+side sharing a trunk, as classic does with fan-outs) can come later without
+a format change (§13 Q4).
+
+### 3.8 Edge labels
+
+A label gets cells of its own on its edge's path, and the sizing step
+(§3.9) makes that grid cell big enough, the way Graph::Easy sizes its
+label cells (ALGORITHM.md §11.1). Where the text goes inside the cell
+(§13 Q10):
+
+- on a **horizontal** piece, above the line, as Graph::Easy does: the line
+  stays whole and multi-line labels stack upward; the row grows by the
+  number of lines;
+- on a **vertical** piece, in the line itself, as classic does
+  (`│` / `yes` / `│`): the column grows only to the label's width instead
+  of twice the label beside a centred line, which in a top-down graph
+  would widen every box in that column (ALGORITHM.md §11.1).
+
+Choice of the piece:
+
+1. candidates: pieces of the path that are straight (`E|W` or `N|S`), not
+   a crossing, not the first or last piece when the path has more than two
+   (those carry the start and the arrowhead);
+2. prefer a horizontal piece (a label beside a vertical line costs a whole
+   column of width), then the one nearest the middle of the path, then the
+   lower index;
+3. no candidate: re-route the edge once with the constraint "at least one
+   straight piece that is not a crossing" (A* with a state bit); still
+   none: `label-unplaced` (error, exit 4).
+
+A label is never drawn over a line or another label because its cells are
+reserved in the grid like any other piece, and sizing makes the cell big
+enough (§3.9). The checker verifies it (task §6).
+
+### 3.9 Sizing: grid cells to character cells
+
+`_prepare_layout` (ALGORITHM.md §11.1) with D13 fixed and text measured by
+`go-runewidth` (Cyrillic one column, CJK two, combining marks zero, as
+classic does in `draw.go:textCells`):
+
+- each occupied grid column gets the width of its widest single-cell
+  occupant, each row the height of its tallest; empty columns and rows get
+  zero;
+- multi-cell nodes and merged runs spread their size with `_balance_sizes`,
+  visited in row-major order;
+- plain straight pieces take no width (horizontal) or height (vertical),
+  as in Graph::Easy, so long runs collapse;
+- `Options.PaddingX` and `PaddingY` set the minimum width of a horizontal
+  and height of a vertical piece that ends at a node, i.e. the gap between
+  two boxes. Graph::Easy's values are 5 and 3 (ALGORITHM.md §11.1); the
+  CLI defaults are 5 and 5, so when `-y` is not given the easy layout uses
+  3. `Options.BorderPadding` is the space left and right of a label inside
+  its box (Graph::Easy: 1), with no blank rows above and below unless
+  `-p` is given, then `p − 1`;
+- every node in a column is stretched to the column's width and every node
+  in a row to the row's height, as in Graph::Easy, so boxes line up;
+- lines run on the **centre** of their grid column and row (Graph::Easy:
+  column 2 and row h−2 of the cell), so a vertical edge leaves a box under
+  its middle, as in classic;
+- the result is `Placed`: boxes, every character of every line with its
+  kind, label positions, group rectangles, the canvas size, with the
+  drawing's top-left at (0,0).
+
+## 4. Drawing from `Placed`
+
+`draw.go` renders `Placed` into a rune canvas: group frames first, then
+lines, crossings, arrowheads, boxes, labels. Glyphs come from the
+`Kind`, the `Sides` and the stroke:
+
+| Stroke | Unicode | ASCII |
+|---|---|---|
+| solid | `─ │ ┌ ┐ └ ┘ ┼ ├ ┤ ┬ ┴` | `- | + + + + + + + + +` |
+| dotted (`-.->`, DOT dashed/dotted) | `┄ ┆` | `. :` |
+| thick (`==>`, DOT bold) | `━ ┃ ┏ ┓ ┗ ┛ ╋` | `= H + + + + +` |
+
+Arrowheads: `▶ ◀ ▲ ▼` / `> < ^ v`; Mermaid's `--o` and `--x` heads use the
+glyphs classic uses (`●`, `✕`). The glyph tables are copied from
+`pkg/graph` (`arrow.go`, `draw.go`) so both layouts look alike; no drawing
+*code* is shared (SEAM.md §3).
+
+Where an edge leaves a box, the border character becomes a junction
+(`├ ┤ ┬ ┴`), as in classic; Graph::Easy leaves the border whole and keeps a
+one-character gap before horizontal lines. In `Placed` this is the edge's
+first cell, lying on the source box's border; the arrowhead is the last
+cell, just outside the target's border.
+
+Because every character position is decided in `Placed`, the drawing does
+no merging: there is no "later layer overwrites earlier" rule to get
+wrong, which is how classic's label defect arises (SEAM.md §1).
+
+## 5. Groups (`subgraph`)
+
+Graph::Easy adds groups after placement and gets irregular outlines that
+can contain other nodes (ALGORITHM.md §10, D14). The task asks for a
+rectangle "containing exactly its members", so groups take part in
+placement:
+
+1. **Inside out.** Each group, innermost first, is laid out on its own with
+   the same engine: its member nodes, its nested groups as blocks, and the
+   edges whose both ends are inside. Graph::Easy's `_layout` has exactly
+   this step as a commented-out TODO (`Layout.pm:563`–`:580`).
+2. The result is a **block**: the occupied rectangle plus a one-cell ring
+   for the border and a row for the label. In the parent layout the block
+   is placed like a multi-cell node (it has `cx × cy` cells), with its
+   members at fixed offsets inside.
+3. **Edges crossing the border** (one end inside, one outside) are routed
+   in the parent, where the block's free inner cells are passable for them
+   only; edges between two outside nodes treat the whole rectangle as an
+   obstacle. A crossing of the border line is a normal cell of the edge.
+4. Members of a group with no edges inside are laid out in a row along the
+   cross axis, in index order (the shape upstream already draws for
+   edge-less declared members).
+
+This guarantees the checker's group property by construction. It costs
+Graph::Easy fidelity for graphs with groups, which is unavoidable given
+D14. Nested groups are handled by the recursion. A node in two
+non-nested groups cannot occur: both parsers give each node one innermost
+group.
+
+## 6. Placement hints
+
+### 6.1 In `Model`
+
+```go
+type Hints struct {
+    SameRank []RankSet  // nodes on one rank
+    Beside   []Pair     // B next to A on the same rank
+    Order    []NodeList // order along the cross axis
+}
+type RankSet struct {
+    Nodes []int
+    Place RankPlace     // Any, First (DOT min/source), Last (max/sink)
+    Line  int
+}
+type Pair struct{ A, B, Line int }
+type NodeList struct{ Nodes []int; Line int }
+```
+
+plus two edge fields: `Constraint bool` (false: ignored by ranks and
+chains, still routed) and `Hidden bool` (DOT `style=invis`).
+
+### 6.2 From Mermaid
+
+Comment lines, so the source stays valid Mermaid:
+
+```
+%% @same-rank A B C
+%% @beside X Y
+%% @order A B C
+```
+
+They are read by a small scanner in `pkg/render` over the raw source (the
+Mermaid parser strips comments, and the seam does not change that), and
+node ids are resolved against `Model.Nodes`. An unknown id is a
+`hint-ignored` warning naming the line.
+
+### 6.3 From DOT
+
+As the task specifies: `{ rank=same; A; B; C }` (also in an anonymous or
+non-cluster `subgraph`) gives a `RankSet` and an `Order` in writing order;
+`rank=min|source` and `rank=max|sink` give `First`/`Last`; an edge with
+`constraint=false` gets `Constraint=false`; an edge with `style=invis`
+between two nodes of one `rank=same` set gives `Beside` and is hidden; an
+invisible edge elsewhere is hidden and still counts for placement. The
+`%% @…` comments are not read in DOT.
+
+### 6.4 In the engine
+
+- **Same rank** = same coordinate along the flow (the same row in `TB`/`BT`,
+  the same column in `LR`/`RL`). The first member placed fixes the
+  coordinate; the others take only candidates on it, walking along the
+  cross axis in steps of two, which is what Graph::Easy's `_rank_pos` was
+  meant to do (ALGORITHM.md §6, D16).
+- **First/Last:** with longest-path ranks (§3.2) the set's rank is set to
+  0 or the maximum before placement; its coordinate is then that rank's
+  coordinate along the flow, `2 × rank` from the root.
+- **Beside:** B's candidates are only the two cells at distance 2 from A on
+  the cross axis, the side given by an `Order` if any, else after A.
+- **Order:** among nodes of one rank, a candidate that puts a node on the
+  wrong side of an already placed one is dropped.
+- A hint that cannot be met (conflicting hints, a cycle that forces a
+  member onto another rank, no free candidate) is dropped for that node
+  with a `hint-ignored` warning, and placement goes on without it.
+
+## 7. Width (`--max-width`)
+
+Placement is in cells and does not depend on label widths, so steps (a)–(c)
+re-run only sizing (§3.9), and only (d) re-runs the layout:
+
+1. (a) the natural layout;
+2. (b) `PaddingX = PaddingY = 1`, `BorderPadding = 0`;
+3. (c) wrap node labels at spaces: repeatedly take the widest node label
+   that has a space and lies in a column wider than its share, split it
+   into two balanced lines, re-size; stop when it fits or nothing can be
+   wrapped;
+4. (d) for `LR`/`RL` only: lay out again as `TB`/`BT`, then repeat (b) and (c).
+
+The first that fits is drawn. Each step taken is an `info` diagnostic
+(`width-step`). If none fits, the narrowest is drawn, exit 0, with a
+`width` warning giving the width reached. `--max-width auto` keeps
+upstream's meaning (terminal width, error if stdout is not a terminal).
+
+## 8. Diagnostics, exit codes, timeout
+
+`[]graphmodel.Diagnostic` from every phase; `pkg/render` turns them into
+text lines on stderr, or one JSON object with `--diagnostics json` (task
+§5.5). Codes (to be listed in `docs/gridlayout/DIAGNOSTICS.md`):
+
+| Code | Severity | Raised by |
+|---|---|---|
+| `syntax` | error (exit 1) | DOT parser; Mermaid lines the parser could not read (`Fallback` nodes, SEAM.md §2) other than `class`/`style`/`linkStyle` |
+| `ignored-statement` | info | Mermaid `class`, `style`, `linkStyle` in the easy layout |
+| `ignored-attribute` | info | DOT attribute not in the subset, once per name |
+| `rejected` | error (exit 3) | DOT with `--layout classic`; an empty graph |
+| `too-many-nodes` | warning | more than 40 nodes |
+| `hint-ignored` | warning | §6 |
+| `edge-unroutable` | error (exit 4) | §3.5 |
+| `label-unplaced` | error (exit 4) | §3.8 |
+| `width-step` | info | §7 |
+| `width` | warning | §7 |
+| `timeout` | error (exit 4) | §8 below |
+| `internal` | error (exit 2) | a recovered panic |
+
+`fixes` are generated only where the engine knows a cause: for an
+unroutable edge next to a self-loop `remove-self-loop:<node>`, for a dense
+node `split-diagram`, for a label without a straight piece
+`drop-edge-label:<edge>`, for width `shorten-label:<node>`.
+
+**Timeout:** `Place` takes a deadline (`--timeout S`, default 10). The run
+loop and the A* loop check it every 1024 steps; when it passes, `Place`
+stops, reports `timeout`, and returns what it has (exit 4, the partial
+drawing only with `--partial`). A count-based step limit inside A* (as
+Graph::Easy's 2,000,000) stays as a second guard.
+
+## 9. DOT subset (`pkg/dot`)
+
+A hand-written lexer and recursive-descent parser; no Graphviz, no new
+module.
+
+### 9.1 Grammar
+
+```
+graph     = [ "strict" ] ( "graph" | "digraph" ) [ id ] "{" stmts "}" .
+stmts     = { stmt [ ";" ] } .
+stmt      = attr_stmt | edge_stmt | node_stmt | subgraph | id "=" id .
+attr_stmt = ( "graph" | "node" | "edge" ) attrs .
+attrs     = "[" [ attr { [ ";" | "," ] attr } ] "]" { attrs } .
+attr      = id "=" id .
+edge_stmt = operand edge_op operand { edge_op operand } [ attrs ] .
+operand   = node_ref | subgraph .
+node_stmt = node_ref [ attrs ] .
+node_ref  = id [ ":" id [ ":" id ] ] .          ports: rejected
+subgraph  = [ "subgraph" [ id ] ] "{" stmts "}" .
+edge_op   = "->" | "--" .                        must match graph/digraph
+id        = bare | numeral | quoted { "+" quoted } | html .   html: rejected
+```
+
+Lexing: `//` and `/* */` comments, `#` at the start of a line; keywords
+case-insensitive; bare ids include Unicode letters (Cyrillic); in quoted
+strings only `\"` and a backslash-newline are interpreted by the lexer, the
+other escapes are kept for labels.
+
+### 9.2 Meaning
+
+- Nodes are created on first mention; `node [...]`, `edge [...]`,
+  `graph [...]` defaults apply to what follows in the same scope and its
+  sub-scopes (Graphviz semantics).
+- Edge expansion fixes the order (SEAM.md §2): operands left to right;
+  for `{a b} -> {c d}` tails outer, heads inner: `a→c, a→d, b→c, b→d`.
+  A subgraph operand stands for every node mentioned in it.
+- Labels: `\n`, `\l`, `\r` break lines; `\N` is the node id, `\G` the
+  graph name, `\E` `tail->head` (`--` in an undirected graph), `\T`, `\H`
+  the ends; `label=""` on a node shows its id.
+- Edges: `style=dashed|dotted` → dotted; `style=bold` or `penwidth > 1`
+  → thick; `dir=none|back|both` and `arrowhead=none` set the heads
+  (`digraph` default forward, `graph` default none); `style=invis` →
+  hidden; `constraint=false` → not ranked.
+- `shape`: accepted; every shape is drawn as a box, except `point` (a
+  one-character node) and `none`/`plaintext` (the label without a border),
+  if the engine supports them by then; until then a box with an `info`.
+- Graph: `rankdir=TB|BT|LR|RL`; `label` drawn as a caption (§13 Q6 on its
+  position).
+- `subgraph cluster_NAME { label=...; }` → a group, nested too; a
+  subgraph not named `cluster…` groups nothing and only carries `rank`.
+- Rejected with `syntax` and a fix: unbalanced braces or quotes,
+  `label=<...>`, ports, `shape=record`/`Mrecord` with `|` or `{}` in the
+  label.
+- Everything else: ignored with one `ignored-attribute` per name.
+
+### 9.3 Front-end selection
+
+`--from mermaid|dot|auto` (default `auto`): the first line that is neither
+blank nor a comment (`%%`, `//`, `#`, `/*`) decides. DOT: `strict`,
+`digraph`, or `graph` followed by `{` or by an id and `{`. Mermaid:
+`graph TD|TB|BT|LR|RL`, `flowchart …`, `sequenceDiagram`, `erDiagram`.
+DOT always uses the easy layout; `--layout classic` with DOT is `rejected`.
+
+## 10. What is reused from `pkg/graph`
+
+| Reused | How |
+|---|---|
+| Mermaid parser | through `Properties.Model()` (seam) |
+| glyph tables (strokes, corners, junctions, arrowheads, ASCII and Unicode) | copied into `pkg/gridlayout/draw.go` |
+| display-width handling of label text (grapheme clusters, combining marks) | the approach of `draw.go:textCells`, re-implemented over `TextAt` |
+| `--max-width auto` resolution | unchanged, in `cmd` |
+| frontmatter title | unchanged, in `pkg/render` |
+
+New: everything from `Model` to text. No classic layout or drawing code
+runs for the easy layout.
+
+## 11. Graph::Easy features left out
+
+| Feature | Why |
+|---|---|
+| its parsers (`Parser.pm`, `Parser/Graphviz.pm`, VCG, GDL) | Mermaid comes from upstream, DOT from a small parser of our own |
+| the attribute system (`Attributes.pm`, classes, inheritance) | `Model` carries the few properties the layout and drawing need |
+| HTML, SVG, GraphML, VCG, Graphviz output | text only |
+| `Layout/Force.pm` | not implemented in Graph::Easy either (`Layout.pm:498`) |
+| shapes other than the box | the task keeps rectangles |
+| user-sized multi-cell nodes (`rows`, `columns`) | no syntax for them; automatic growth is kept (§3.1) |
+| relative placement (`origin`, `offset`, node clusters) | no syntax for them |
+| autosplit nodes, records | rejected in DOT; no Mermaid syntax |
+| HTML-like labels | rejected in DOT |
+| numbered ports and the joints they create | no syntax (§3.7) |
+| `flow` on single nodes or edges | neither syntax sets it; the graph direction is the flow |
+| `minlen` | neither syntax sets it (DOT `minlen` is ignored with an `info`) |
+| the score | Graph::Easy computes it and never uses it |
+
+## 12. Testing hooks
+
+- `verify.Check(Model, Placed, text) []Problem`: the property list of task
+  §6; used by every layout test and by `--verify`.
+- Phase-level tests port `t/heap.t`, `t/astar.t`, `t/chain.t`, `t/layout.t`,
+  `t/path.t` (ALGORITHM.md §14).
+- Determinism: the no-map-range test (§2.1), and every corpus graph laid
+  out twice in one test with byte comparison; the 20-run check of task §8
+  is a script.
+
+## 13. Decisions for the user
+
+| # | Question | Proposal |
+|---|---|---|
+| Q1 | The task puts multi-cell nodes out of scope, but Graph::Easy grows every node with ≥ 4 edges into one; without it fan-out ≥ 4 cannot be routed | keep automatic growth, drop `rows`/`columns` |
+| Q2 | Ranks: keep Graph::Easy's depth-first quirk (D1) or rank by longest path | longest path: needed by `@same-rank`/`rank=min|max`, and nothing visible relies on the quirk |
+| Q3 | A*: keep "first path found" (D5) or relax properly | relax properly; layouts are judged by properties, and the cheaper path has fewer crossings and bends |
+| Q4 | Joints: Graph::Easy makes them only from numbered ports, which we cannot express | no joints in v1; keep the cell kind for later bundling |
+| Q5 | Groups: Graph::Easy's irregular group areas (D14) cannot satisfy "a rectangle containing exactly its members" | inside-out block layout (§5) |
+| Q6 | DOT `label` on the graph: the task says a caption under the drawing; graph-easy and the skill draw it as a title above, and upstream prints a Mermaid frontmatter title above | above, as a title, for one behaviour across syntaxes |
+| Q7 | The skill's DOT section and the task differ: graph-easy frames a named non-`cluster` subgraph, draws `shape=record`, `style=rounded`, `arrowhead=empty|vee|dot`; the task groups nothing for non-cluster subgraphs and rejects records | follow the task: non-cluster subgraphs group nothing, records rejected, the other attributes ignored with `info` |
+| Q8 | DOT `style=invis` on a node (render.py rejects it) | `rejected` (exit 3) with the fix "leave the node out" |
+| Q9 | SPDX header on the seam's new files, written before the licence change | MIT, so the seam stays offerable upstream; GPL-2.0-or-later from the licence commit on |
+| Q10 | Where edge label text goes: Graph::Easy puts it beside the line (above a horizontal, right of a vertical); classic puts it in the line | above horizontal pieces, in vertical ones (§3.8): each is the compact choice for its axis |
+| Q11 | The look: Graph::Easy keeps node borders whole and leaves a gap before horizontal lines; classic draws junctions on the border | classic's look (§4), since the task keeps upstream's character drawing |
