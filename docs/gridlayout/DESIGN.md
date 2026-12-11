@@ -1,11 +1,11 @@
 # The `easy` layout: Go design
 
-Status: proposal for review (task step 2). [ALGORITHM.md](ALGORITHM.md)
+Status: reviewed; the user accepted every proposal of §13 on 2026-12-11. [ALGORITHM.md](ALGORITHM.md)
 describes what Graph::Easy does; this document says what the Go code does,
 where it keeps Graph::Easy's behaviour and where it departs from it.
 [SEAM.md](SEAM.md) defines how the existing code is split to make room;
 the types it introduces (`pkg/graphmodel`) are used here as they are.
-Section 13 lists the decisions that need the user.
+Section 13 lists the decisions taken at review.
 
 ## 1. Packages
 
@@ -171,18 +171,18 @@ As Graph::Easy `_grow` (ALGORITHM.md §1): a node with four or more edge
 ends grows to a multi-cell block, so that every edge gets its own port.
 Without this a node with a fan-out of four or more cannot be routed, and
 fan-out is the shape the task is about. The `rows`/`columns` attributes
-are not ported (neither syntax has them). **Decision needed (§13 Q1):**
-the task lists "multi-cell nodes" as out of scope; this keeps the
-automatic growth and drops only the user-set sizes.
+are not ported (neither syntax has them). **Decided (§13 Q1):** the task
+lists "multi-cell nodes" as out of scope; the automatic growth stays and
+only the user-set sizes are dropped.
 
 ### 3.2 Ranks
 
 `_assign_ranks` with the orders of ALGORITHM.md §12. Graph::Easy's heap
 quirk (ALGORITHM.md §2, D1) makes ranks depth-first. Ranks only order
 chains and predecessors (and nothing visible depends on their exact value)
-unless hints are given, so **two options (§13 Q2):** keep the quirk, or
-rank by longest path from the sources, which `@same-rank` and
-`rank=min|max` need anyway (§6). Edges with `constraint=false` do not count
+unless hints are given. **Decided (§13 Q2):** rank by longest path from
+the sources, which `@same-rank` and `rank=min|max` need anyway (§6),
+instead of keeping the quirk. Edges with `constraint=false` do not count
 as predecessor links here.
 
 ### 3.3 Chains
@@ -265,8 +265,8 @@ search box of the occupied area plus one cell, straightening (§8 of
 ALGORITHM.md, rewritten on an explicit step list, D8–D9).
 
 Changed: D6, D7 (cost bookkeeping) and D11 (an exhausted search is a
-failure, not an empty success). **D5 is a decision (§13 Q3):** proper A*
-relaxation finds cheaper paths but departs further from Graph::Easy's
+failure, not an empty success). **D5, decided (§13 Q3):** proper A*
+relaxation; it finds cheaper paths but departs further from Graph::Easy's
 choices.
 
 **Joints.** Graph::Easy makes joints only for edges sharing a numbered port
@@ -274,14 +274,14 @@ choices.
 The engine therefore makes no joints in v1; `Placed` and the drawing keep
 the `Joint` kind so that automatic bundling (several edges from one node
 side sharing a trunk, as classic does with fan-outs) can come later without
-a format change (§13 Q4).
+a format change (§13 Q4, decided).
 
 ### 3.8 Edge labels
 
 A label gets cells of its own on its edge's path, and the sizing step
 (§3.9) makes that grid cell big enough, the way Graph::Easy sizes its
 label cells (ALGORITHM.md §11.1). Where the text goes inside the cell
-(§13 Q10):
+(§13 Q10, decided):
 
 - on a **horizontal** piece, above the line, as Graph::Easy does: the line
   stays whole and multi-line labels stack upward; the row grows by the
@@ -483,7 +483,7 @@ text lines on stderr, or one JSON object with `--diagnostics json` (task
 
 | Code | Severity | Raised by |
 |---|---|---|
-| `syntax` | error (exit 1) | DOT parser; Mermaid lines the parser could not read (`Fallback` nodes, SEAM.md §2) other than `class`/`style`/`linkStyle` |
+| `syntax` | error (exit 1) | DOT parser; Mermaid lines the parser could not read: a `Fallback` node (SEAM.md §2) whose ID is not a plain node id, such as `A B C`, and is not a `class`/`style`/`linkStyle` line (a lone `A[label]` is a `Fallback` node too, and valid) |
 | `ignored-statement` | info | Mermaid `class`, `style`, `linkStyle` in the easy layout |
 | `ignored-attribute` | info | DOT attribute not in the subset, once per name |
 | `rejected` | error (exit 3) | DOT with `--layout classic`; an empty graph |
@@ -553,8 +553,8 @@ other escapes are kept for labels.
 - `shape`: accepted; every shape is drawn as a box, except `point` (a
   one-character node) and `none`/`plaintext` (the label without a border),
   if the engine supports them by then; until then a box with an `info`.
-- Graph: `rankdir=TB|BT|LR|RL`; `label` drawn as a caption (§13 Q6 on its
-  position).
+- Graph: `rankdir=TB|BT|LR|RL`; `label` drawn as a title above the
+  drawing, like a Mermaid frontmatter title (§13 Q6).
 - `subgraph cluster_NAME { label=...; }` → a group, nested too; a
   subgraph not named `cluster…` groups nothing and only carries `rank`.
 - Rejected with `syntax` and a fix: unbalanced braces or quotes,
@@ -611,9 +611,12 @@ runs for the easy layout.
   out twice in one test with byte comparison; the 20-run check of task §8
   is a script.
 
-## 13. Decisions for the user
+## 13. Decisions
 
-| # | Question | Proposal |
+Proposed in step 2; the user accepted every proposal as written on
+2026-12-11. The text above is written to these decisions.
+
+| # | Question | Decision |
 |---|---|---|
 | Q1 | The task puts multi-cell nodes out of scope, but Graph::Easy grows every node with ≥ 4 edges into one; without it fan-out ≥ 4 cannot be routed | keep automatic growth, drop `rows`/`columns` |
 | Q2 | Ranks: keep Graph::Easy's depth-first quirk (D1) or rank by longest path | longest path: needed by `@same-rank`/`rank=min|max`, and nothing visible relies on the quirk |
