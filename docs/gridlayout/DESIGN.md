@@ -279,7 +279,15 @@ ALGORITHM.md, rewritten on an explicit step list, D8–D9).
 Changed: D6, D7 (cost bookkeeping) and D11 (an exhausted search is a
 failure, not an empty success). **D5, decided (§13 Q3):** proper A*
 relaxation; it finds cheaper paths but departs further from Graph::Easy's
-choices.
+choices. Since the cost of a step depends on the direction the path came
+in, a search state is a cell *and* that direction, and a cheaper way to a
+state replaces the known one even after it was expanded; the heuristic is
+admissible but not consistent, so this is what makes the result the
+cheapest path (a test compares it with Dijkstra on random grids). Also
+changed: turning into the target costs a bend, so a path arriving straight
+wins a tie; a crossing is entered and left straight (Graph::Easy only
+restricts the exit), and never lies on a start or stop cell, which carry
+the edge's ends.
 
 **Joints.** Graph::Easy makes joints only for edges sharing a numbered port
 (ALGORITHM.md §7.6), which neither Mermaid nor our DOT subset can express.
