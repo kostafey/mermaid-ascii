@@ -1,0 +1,11 @@
+// Fan-in to one node, then a diamond, every edge labelled.
+digraph {
+  Web -> API [label="HTTP"]
+  Mobile -> API [label="HTTP"]
+  CLI -> API [label="gRPC"]
+  Cron -> API [label="gRPC"]
+  API -> Cache [label="read"]
+  API -> DB [label="write"]
+  Cache -> Replica [label="miss"]
+  DB -> Replica [label="stream"]
+}

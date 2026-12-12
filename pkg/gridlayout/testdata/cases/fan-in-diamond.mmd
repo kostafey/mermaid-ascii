@@ -1,0 +1,10 @@
+%% Fan-in to one node, then a diamond, every edge labelled.
+graph TD
+    Web -->|HTTP| API
+    Mobile -->|HTTP| API
+    CLI -->|gRPC| API
+    Cron -->|gRPC| API
+    API -->|read| Cache
+    API -->|write| DB
+    Cache -->|miss| Replica
+    DB -->|stream| Replica

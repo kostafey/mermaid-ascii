@@ -11,6 +11,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/AlexanderGrooff/mermaid-ascii/pkg/graph"
 	"github.com/AlexanderGrooff/mermaid-ascii/pkg/graphmodel"
 	"github.com/AlexanderGrooff/mermaid-ascii/pkg/gridlayout"
 	"github.com/AlexanderGrooff/mermaid-ascii/pkg/gridlayout/verify"
@@ -264,6 +265,45 @@ func TestGraphEasyParserCases(t *testing.T) {
 			default:
 				if got := graphEasySummary(g.Model); got != want {
 					t.Errorf("got %q, Graph::Easy %q", got, want)
+				}
+			}
+		})
+	}
+}
+
+// TestSameAsMermaid draws each graph of task §6's set 3 from DOT
+// (testdata/cases) and from Mermaid (../gridlayout/testdata/cases): the
+// two drawings must be byte-identical (task §8).
+func TestSameAsMermaid(t *testing.T) {
+	files, err := filepath.Glob("testdata/cases/*.dot")
+	if err != nil || len(files) == 0 {
+		t.Fatalf("no cases: %v", err)
+	}
+	for _, path := range files {
+		name := strings.TrimSuffix(filepath.Base(path), ".dot")
+		t.Run(name, func(t *testing.T) {
+			src, err := os.ReadFile(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			g, _, err := Parse(string(src))
+			if err != nil {
+				t.Fatal(err)
+			}
+			mmd, err := os.ReadFile(filepath.Join("..", "gridlayout", "testdata", "cases", name+".mmd"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			p, err := graph.Parse(string(mmd), "cli")
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, ascii := range []bool{false, true} {
+				fromDOT, _ := gridlayout.Easy{}.Place(g.Model, drawOptions)
+				fromMermaid, _ := gridlayout.Easy{}.Place(p.Model(), drawOptions)
+				a, b := gridlayout.Draw(g.Model, fromDOT, ascii), gridlayout.Draw(p.Model(), fromMermaid, ascii)
+				if a != b {
+					t.Fatalf("ascii=%v: DOT and Mermaid draw differently\nDOT:\n%s\nMermaid:\n%s", ascii, a, b)
 				}
 			}
 		})

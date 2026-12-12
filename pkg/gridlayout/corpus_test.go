@@ -101,36 +101,52 @@ func TestRandomGroups(t *testing.T) {
 	}
 }
 
-// graphEasyLoss is how many edges of a corpus graph stay unrouted, and why.
-var graphEasyLoss = map[string]struct {
+// loss is how many edges of a corpus graph stay unrouted, and why.
+type loss struct {
 	edges int
 	why   string
-}{
+}
+
+var graphEasyLoss = map[string]loss{
 	"1_selfloop_2": {1, "four labelled self-loops on one node: the fourth finds no way"},
 	"2_selfloop":   {1, "three labelled self-loops on one node: the third finds no way"},
 }
 
 // TestGraphEasyCorpus lays out Graph::Easy's own test graphs, t/in/*.txt,
 // converted to Mermaid by scripts/graph-easy-to-mermaid.pl (task §6,
-// corpus 1), and runs the checker on each. The drawing is compared with
-// NAME.golden, a regression guard only, which UPDATE_GOLDEN=1 rewrites.
-// Files the converter left out are listed in skipped.txt with the reason.
+// corpus 1). Files the converter left out are listed in skipped.txt with
+// the reason.
 func TestGraphEasyCorpus(t *testing.T) {
-	dir := filepath.Join("testdata", "graph-easy")
-	skipped, err := os.ReadFile(filepath.Join(dir, "skipped.txt"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, line := range strings.Split(strings.TrimSpace(string(skipped)), "\n") {
-		name, why, _ := strings.Cut(line, "\t")
-		t.Run(name, func(t *testing.T) { t.Skip(why) })
+	runCorpus(t, filepath.Join("testdata", "graph-easy"), graphEasyLoss)
+}
+
+// TestCases lays out the set of task §6, corpus 3: branching with labels,
+// back edges, self-loops, fan-in, a diamond, a long chain, nested
+// subgraphs, Cyrillic, crossing edges, a wide graph (testdata/cases).
+func TestCases(t *testing.T) {
+	runCorpus(t, filepath.Join("testdata", "cases"), map[string]loss{
+		"dense-self-loops": {2, "D's labelled self-loop has neither its top nor its bottom free; " +
+			"C's free ports are walled in by lines passing beside it, so F -> C finds no way"},
+	})
+}
+
+// runCorpus lays out every NAME.mmd in dir and runs the checker on it.
+// The drawing is compared with NAME.golden, a regression guard only,
+// which UPDATE_GOLDEN=1 rewrites. A skipped.txt in dir lists files left
+// out, one "name<TAB>reason" a line.
+func runCorpus(t *testing.T, dir string, lost map[string]loss) {
+	if skipped, err := os.ReadFile(filepath.Join(dir, "skipped.txt")); err == nil {
+		for _, line := range strings.Split(strings.TrimSpace(string(skipped)), "\n") {
+			name, why, _ := strings.Cut(line, "\t")
+			t.Run(name, func(t *testing.T) { t.Skip(why) })
+		}
 	}
 	files, err := filepath.Glob(filepath.Join(dir, "*.mmd"))
 	if err != nil || len(files) == 0 {
 		t.Fatalf("no corpus files: %v", err)
 	}
 	update := os.Getenv("UPDATE_GOLDEN") != ""
-	edges, lost := 0, 0
+	edges, unroutedEdges := 0, 0
 	for _, path := range files {
 		name := strings.TrimSuffix(filepath.Base(path), ".mmd")
 		t.Run(name, func(t *testing.T) {
@@ -145,8 +161,8 @@ func TestGraphEasyCorpus(t *testing.T) {
 			m := p.Model()
 			_, unrouted, unlabelled := check(t, m)
 			edges += len(m.Edges)
-			lost += unrouted
-			if want := graphEasyLoss[name]; unrouted != want.edges {
+			unroutedEdges += unrouted
+			if want := lost[name]; unrouted != want.edges {
 				t.Errorf("%d edges unrouted, want %d", unrouted, want.edges)
 			} else if unrouted > 0 {
 				t.Logf("%d edges unrouted: %s", unrouted, want.why)
@@ -172,5 +188,5 @@ func TestGraphEasyCorpus(t *testing.T) {
 			}
 		})
 	}
-	t.Logf("%d of %d edges unrouted", lost, edges)
+	t.Logf("%d of %d edges unrouted", unroutedEdges, edges)
 }

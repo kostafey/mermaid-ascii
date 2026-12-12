@@ -1,0 +1,9 @@
+// Five edges going back up, two of them from the last node.
+digraph {
+  Plan -> Design -> Build -> Test -> Ship
+  Design -> Plan [label="unclear"]
+  Build -> Design [label="blocked"]
+  Test -> Build [label="bug"]
+  Ship -> Test [label="incident"]
+  Ship -> Plan [label="new scope"]
+}

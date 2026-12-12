@@ -1,0 +1,8 @@
+// Two edges going back up.
+digraph {
+  Draft -> Review
+  Review -> Merge [label="approve"]
+  Review -> Draft [label="changes"]
+  Merge -> Deploy
+  Deploy -> Review [label="rollback"]
+}

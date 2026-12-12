@@ -1,0 +1,16 @@
+%% A dense graph with self-loops: where graph-easy loses edges.
+graph TD
+    A --> B
+    A --> C
+    A --> D
+    B --> C
+    B --> E
+    C --> D
+    C --> E
+    D --> E
+    E --> A
+    B -->|again| B
+    D -->|poll| D
+    E --> F
+    F --> B
+    F --> C

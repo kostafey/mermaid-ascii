@@ -1,0 +1,12 @@
+%% Four levels of branching, every edge labelled.
+graph TD
+    Build -->|pass| Test
+    Build -->|fail| Notify
+    Test -->|unit| Unit
+    Test -->|e2e| E2E
+    Unit -->|green| Package
+    Unit -->|red| Notify
+    E2E -->|green| Package
+    E2E -->|flaky| Retry
+    Package -->|tag| Release
+    Package -->|snapshot| Nightly

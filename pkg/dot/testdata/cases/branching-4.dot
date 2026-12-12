@@ -1,0 +1,13 @@
+// Four levels of branching, every edge labelled.
+digraph {
+  Build -> Test [label="pass"]
+  Build -> Notify [label="fail"]
+  Test -> Unit [label="unit"]
+  Test -> E2E [label="e2e"]
+  Unit -> Package [label="green"]
+  Unit -> Notify [label="red"]
+  E2E -> Package [label="green"]
+  E2E -> Retry [label="flaky"]
+  Package -> Release [label="tag"]
+  Package -> Nightly [label="snapshot"]
+}

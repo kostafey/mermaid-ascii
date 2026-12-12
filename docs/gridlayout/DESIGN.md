@@ -734,6 +734,17 @@ runs for the easy layout.
   labelled self-loops, and the test pins them by name. `t/in/dot` is
   read as DOT in `pkg/dot` (§9.2). Golden files (`NAME.golden`, Unicode)
   are a regression guard only; `UPDATE_GOLDEN=1` rewrites them.
+- Corpus 3: `pkg/gridlayout/testdata/cases/*.mmd`, the list of task §6,
+  plus a dense graph with two labelled self-loops, the case where
+  graph-easy loses edges; each has its DOT twin in
+  `pkg/dot/testdata/cases/`, and `pkg/dot`'s `TestSameAsMermaid` requires
+  the two drawings to be byte-identical (task §8). The dense graph loses
+  2 of 14 edges, pinned by name: a labelled self-loop whose node has
+  neither its top nor its bottom free, and an edge to a node whose free
+  ports are walled in by lines passing beside it (ports in reserve count
+  free cells, not reachable ones). Mermaid puts into a `subgraph` only
+  the nodes created inside it, DOT every node mentioned there, so the
+  twins declare groups before their edges.
 
 ## 13. Decisions
 

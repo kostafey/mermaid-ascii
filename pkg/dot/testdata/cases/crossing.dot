@@ -1,0 +1,8 @@
+// Edges crossing between two branches.
+digraph {
+  Root -> {Left Right}
+  Left -> {L1 L2}
+  Right -> {R1 R2}
+  L1 -> R2
+  R1 -> L2
+}

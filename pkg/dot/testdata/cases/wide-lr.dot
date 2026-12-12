@@ -1,0 +1,15 @@
+// A chain side by side with long labels: wider than 80 columns
+// unless the width ladder (DESIGN.md §7) folds it.
+digraph {
+  rankdir=LR
+  Ingest [label="Ingest raw events"]
+  Normalize [label="Normalize schema"]
+  Ingest -> Normalize [label="parse"]
+  Enrich [label="Join user profiles"]
+  Normalize -> Enrich [label="enrich"]
+  Warehouse [label="Data warehouse"]
+  Enrich -> Warehouse [label="store"]
+  Warehouse -> Dashboard [label="query"]
+  OnCall [label="On-call engineer"]
+  Dashboard -> OnCall [label="alert"]
+}

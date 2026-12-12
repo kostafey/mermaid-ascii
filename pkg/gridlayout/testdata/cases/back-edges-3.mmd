@@ -1,0 +1,8 @@
+%% Three edges going back up.
+graph TD
+    Fetch --> Parse
+    Parse --> Validate
+    Validate --> Store
+    Parse -->|bad encoding| Fetch
+    Validate -->|schema error| Parse
+    Store -->|conflict| Fetch

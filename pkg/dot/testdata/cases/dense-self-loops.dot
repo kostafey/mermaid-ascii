@@ -1,0 +1,12 @@
+// A dense graph with self-loops: where graph-easy loses edges.
+digraph {
+  A -> {B C D}
+  B -> {C E}
+  C -> {D E}
+  D -> E
+  E -> A
+  B -> B [label="again"]
+  D -> D [label="poll"]
+  E -> F
+  F -> {B C}
+}

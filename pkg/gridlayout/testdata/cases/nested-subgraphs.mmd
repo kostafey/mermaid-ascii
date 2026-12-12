@@ -1,0 +1,22 @@
+%% Subgraphs three deep, with edges in, out and across them.
+graph TD
+    subgraph cloud [Cloud]
+        LB
+        subgraph region [Region eu-west]
+            subgraph zone_a [Zone A]
+                App1
+                DB1
+            end
+            subgraph zone_b [Zone B]
+                App2
+                DB2
+            end
+        end
+    end
+    User --> LB
+    LB --> App1
+    LB --> App2
+    App1 --> DB1
+    App2 --> DB2
+    DB1 -.->|replicate| DB2
+    DB2 --> Backup

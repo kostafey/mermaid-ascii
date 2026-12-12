@@ -1,0 +1,14 @@
+// Cyrillic ids, labels, edge labels and a cluster title.
+digraph {
+  Заказ [label="Новый заказ"]
+  Заказ -> Склад [label="оплачен"]
+  Заказ -> Архив [label="отменён"]
+  subgraph cluster_доставка {
+    label="Доставка"
+    Курьер
+    Готово [label="Заказ выполнен"]
+  }
+  Склад -> Курьер [label="собран"]
+  Курьер -> Готово [label="вручён"]
+  Курьер -> Склад [label="не застал"]
+}

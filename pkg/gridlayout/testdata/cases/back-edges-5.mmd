@@ -1,0 +1,11 @@
+%% Five edges going back up, two of them from the last node.
+graph TD
+    Plan --> Design
+    Design --> Build
+    Build --> Test
+    Test --> Ship
+    Design -->|unclear| Plan
+    Build -->|blocked| Design
+    Test -->|bug| Build
+    Ship -->|incident| Test
+    Ship -->|new scope| Plan

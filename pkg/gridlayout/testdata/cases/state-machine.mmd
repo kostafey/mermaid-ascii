@@ -1,0 +1,11 @@
+%% A state machine with self-loops on three states.
+graph LR
+    Idle -->|start| Running
+    Running -->|tick| Running
+    Running -->|pause| Paused
+    Paused -->|wait| Paused
+    Paused -->|resume| Running
+    Running -->|stop| Idle
+    Running -->|error| Failed
+    Failed -->|retry| Failed
+    Failed -->|reset| Idle

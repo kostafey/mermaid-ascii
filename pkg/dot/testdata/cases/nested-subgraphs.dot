@@ -1,0 +1,18 @@
+// Subgraphs three deep, with edges in, out and across them.
+digraph {
+  subgraph cluster_cloud {
+    label="Cloud"
+    LB
+    subgraph cluster_region {
+      label="Region eu-west"
+      subgraph cluster_zone_a { label="Zone A"; App1; DB1 }
+      subgraph cluster_zone_b { label="Zone B"; App2; DB2 }
+    }
+  }
+  User -> LB
+  LB -> {App1 App2}
+  App1 -> DB1
+  App2 -> DB2
+  DB1 -> DB2 [style=dotted, label="replicate"]
+  DB2 -> Backup
+}

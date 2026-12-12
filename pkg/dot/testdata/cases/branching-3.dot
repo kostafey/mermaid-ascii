@@ -1,0 +1,9 @@
+// Three levels of branching, every edge labelled.
+digraph {
+  Request -> Auth [label="token"]
+  Request -> Login [label="no token"]
+  Auth -> Handler [label="valid"]
+  Auth -> Refresh [label="expired"]
+  Login -> Session [label="ok"]
+  Login -> Reject [label="locked"]
+}

@@ -1,0 +1,8 @@
+%% Three levels of branching, every edge labelled.
+graph TD
+    Request -->|token| Auth
+    Request -->|no token| Login
+    Auth -->|valid| Handler
+    Auth -->|expired| Refresh
+    Login -->|ok| Session
+    Login -->|locked| Reject

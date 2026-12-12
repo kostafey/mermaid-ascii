@@ -1,0 +1,7 @@
+// Three edges going back up.
+digraph {
+  Fetch -> Parse -> Validate -> Store
+  Parse -> Fetch [label="bad encoding"]
+  Validate -> Parse [label="schema error"]
+  Store -> Fetch [label="conflict"]
+}

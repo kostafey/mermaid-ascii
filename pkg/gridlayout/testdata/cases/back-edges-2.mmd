@@ -1,0 +1,7 @@
+%% Two edges going back up.
+graph TD
+    Draft --> Review
+    Review -->|approve| Merge
+    Review -->|changes| Draft
+    Merge --> Deploy
+    Deploy -->|rollback| Review

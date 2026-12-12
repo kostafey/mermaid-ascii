@@ -1,0 +1,13 @@
+// A state machine with self-loops on three states.
+digraph {
+  rankdir=LR
+  Idle -> Running [label="start"]
+  Running -> Running [label="tick"]
+  Running -> Paused [label="pause"]
+  Paused -> Paused [label="wait"]
+  Paused -> Running [label="resume"]
+  Running -> Idle [label="stop"]
+  Running -> Failed [label="error"]
+  Failed -> Failed [label="retry"]
+  Failed -> Idle [label="reset"]
+}
