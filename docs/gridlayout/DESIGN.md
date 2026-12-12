@@ -361,9 +361,18 @@ classic does in `draw.go:textCells`):
   `-p` is given, then `p − 1`;
 - every node in a column is stretched to the column's width and every node
   in a row to the row's height, as in Graph::Easy, so boxes line up;
-- lines run on the **centre** of their grid column and row (Graph::Easy:
-  column 2 and row h−2 of the cell), so a vertical edge leaves a box under
-  its middle, as in classic;
+- every column and row of a grown node takes 3 characters at least, so a
+  line meeting the box in the middle of one misses its corners;
+- the columns between two nodes in one grid row take `PaddingX` together
+  at least, the rows between two nodes in one grid column `PaddingY`, so
+  that boxes without an edge between them do not touch (Graph::Easy lets
+  them);
+- a self-loop is a three-sided loop against the node's border, out and
+  back in two characters apart: its cell takes 5×2 above or below a node,
+  3×5 beside it (the box is then 5 rows high);
+- lines run on the **centre** of their grid column and row, the left or
+  upper of two middles (Graph::Easy: column 2 and row h−2 of the cell), so
+  a vertical edge leaves a box under its middle, as in classic;
 - the result is `Placed`: boxes, every character of every line with its
   kind, label positions, group rectangles, the canvas size, with the
   drawing's top-left at (0,0).

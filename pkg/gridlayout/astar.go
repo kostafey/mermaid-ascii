@@ -6,7 +6,10 @@
 
 package gridlayout
 
-import "errors"
+import (
+	"errors"
+	"slices"
+)
 
 // cellUse is what A* may do with a grid cell.
 type cellUse uint8
@@ -92,15 +95,11 @@ type astarPath struct {
 	cost        int
 }
 
-type astarState struct {
-	at  Coord
-	dir Sides // the direction the path entered at in
-}
-
-// astarEntry is a heap entry: a state to expand, or with done set, the
-// path through the state's stop cell into the target.
+// astarEntry is a heap entry: a state (a cell and the direction the path
+// entered it in, as an index) to expand, or with done set, the path
+// through the state's stop cell into the target.
 type astarEntry struct {
-	state astarState
+	state int32
 	g     int
 	done  bool
 }
@@ -133,39 +132,69 @@ func (a *astar) inBox(c Coord) bool {
 }
 
 func (a *astar) run() (astarPath, error) {
-	stopAt := map[Coord]int{} // lookup only: stop index by cell
-	for i, s := range a.stops {
-		if _, dup := stopAt[s.at]; !dup && a.inBox(s.at) && a.use(s.at) == cellFree {
-			stopAt[s.at] = i
+	// The box as dense arrays: what each cell is, and per state (cell and
+	// direction) the cheapest cost known and the state before it.
+	w, h := a.max.X-a.min.X+1, a.max.Y-a.min.Y+1
+	if w <= 0 || h <= 0 {
+		return astarPath{}, errNoStart
+	}
+	cellIndex := func(c Coord) int { return (c.Y-a.min.Y)*w + (c.X - a.min.X) }
+	uses := make([]cellUse, w*h)
+	for y := a.min.Y; y <= a.max.Y; y++ {
+		for x := a.min.X; x <= a.max.X; x++ {
+			uses[cellIndex(Coord{x, y})] = a.use(Coord{x, y})
 		}
 	}
-	if len(stopAt) == 0 {
+	stopAt := make([]int32, w*h) // stop index + 1 by cell, 0 if none
+	startOf := make([]int32, w*h)
+	var stops []Coord
+	for i, s := range a.stops {
+		if a.inBox(s.at) && stopAt[cellIndex(s.at)] == 0 && uses[cellIndex(s.at)] == cellFree {
+			stopAt[cellIndex(s.at)] = int32(i + 1)
+			stops = append(stops, s.at)
+		}
+	}
+	if len(stops) == 0 {
 		return astarPath{}, errNoStop
 	}
-	h := func(c Coord) int {
-		best := -1
-		for _, s := range a.stops {
-			if _, ok := stopAt[s.at]; ok {
-				if d := astarDistance(c, s.at); best < 0 || d < best {
-					best = d
-				}
-			}
+	hDist := func(c Coord) int {
+		best := astarDistance(c, stops[0])
+		for _, s := range stops[1:] {
+			best = min(best, astarDistance(c, s))
 		}
 		return best
 	}
 
-	g := map[astarState]int{}             // lookup only: cheapest known cost
-	parent := map[astarState]astarState{} // lookup only
-	startOf := map[Coord]int{}            // lookup only: start index by cell
+	const none = -1
+	g := make([]int32, w*h*4)
+	parent := make([]int32, w*h*4)
+	for i := range g {
+		g[i], parent[i] = none, none
+	}
+	state := func(c Coord, d Sides) int32 { return int32(cellIndex(c)*4 + dirIndex(d)) }
+	coordOf := func(st int32) Coord {
+		ci := int(st) / 4
+		return Coord{a.min.X + ci%w, a.min.Y + ci/w}
+	}
+	// onPath reports whether cell c is on the path ending in state st.
+	onPath := func(st int32, c Coord) bool {
+		for ; st != none; st = parent[st] {
+			if coordOf(st) == c {
+				return true
+			}
+		}
+		return false
+	}
+
 	var open heap[astarEntry]
 	for i, s := range a.starts {
-		if _, dup := startOf[s.at]; dup || !a.inBox(s.at) || a.use(s.at) != cellFree {
+		if !a.inBox(s.at) || startOf[cellIndex(s.at)] != 0 || uses[cellIndex(s.at)] != cellFree {
 			continue
 		}
-		startOf[s.at] = i
-		st := astarState{s.at, s.out}
+		startOf[cellIndex(s.at)] = int32(i + 1)
+		st := state(s.at, s.out)
 		g[st] = costStep
-		open.add(costStep+h(s.at), astarEntry{state: st, g: costStep})
+		open.add(costStep+hDist(s.at), astarEntry{state: st, g: costStep})
 	}
 	if open.elements() == 0 {
 		return astarPath{}, errNoStart
@@ -187,78 +216,84 @@ func (a *astar) run() (astarPath, error) {
 			return astarPath{}, errCancelled
 		}
 		cur := e.state
+		at, dir := coordOf(cur), directions[cur%4]
 		if e.done {
-			return a.path(cur, e.g, parent, startOf, stopAt), nil
+			return a.path(cur, e.g, parent, coordOf, startOf, stopAt, cellIndex), nil
 		}
-		if e.g > g[cur] {
+		if e.g > int(g[cur]) {
 			continue // a cheaper way to this state was found after this entry was added
 		}
-		_, started := parent[cur]
-		if i, ok := stopAt[cur.at]; ok && (!a.loop || started) {
+		if i := stopAt[cellIndex(at)]; i != 0 && (!a.loop || parent[cur] != none) {
 			total := e.g
-			if cur.dir != a.stops[i].into {
+			if dir != a.stops[i-1].into {
 				total += costBend
 			}
 			open.add(total, astarEntry{state: cur, g: total, done: true})
 		}
 		dirs := directions[:]
-		switch a.use(cur.at) {
-		case cellCrossH, cellCrossV:
-			dirs = []Sides{cur.dir} // straight through a crossing
+		if u := uses[cellIndex(at)]; u == cellCrossH || u == cellCrossV {
+			dirs = []Sides{dir} // straight through a crossing
 		}
 		for _, d := range dirs {
-			if d == opposite(cur.dir) {
+			if d == opposite(dir) {
 				continue // back where it came from
 			}
-			next := cur.at.step(d)
+			next := at.step(d)
 			if !a.inBox(next) {
 				continue
 			}
-			u := a.use(next)
+			u := uses[cellIndex(next)]
 			switch {
 			case u == cellBlocked:
 				continue
 			case u == cellCrossH && d != north && d != south, u == cellCrossV && d != east && d != west:
 				continue
 			}
-			if onPath(cur, next, parent) {
-				continue // a path does not cross itself
-			}
-			ns := astarState{next, d}
-			ng := e.g + stepCost(cur.dir, d, u)
-			if old, seen := g[ns]; seen && old <= ng {
+			// A path does not cross itself. Coming back to a free cell is
+			// never cheaper for an edge between two nodes, so only a
+			// self-loop, which may return into its own start cell, and a
+			// crossing, which takes one more piece only, need the test.
+			if (a.loop || u != cellFree) && onPath(cur, next) {
 				continue
 			}
-			g[ns] = ng
+			ns := state(next, d)
+			ng := e.g + stepCost(dir, d, u)
+			if old := g[ns]; old != none && int(old) <= ng {
+				continue
+			}
+			g[ns] = int32(ng)
 			parent[ns] = cur
-			open.add(ng+h(next), astarEntry{state: ns, g: ng})
+			open.add(ng+hDist(next), astarEntry{state: ns, g: ng})
 		}
 	}
 }
 
-// onPath reports whether cell c is on the path that ends in state st.
-// With the direction in the state, a path could otherwise come back
-// through one of its own cells; that is never cheaper except for a
-// self-loop returning into its own start cell.
-func onPath(st astarState, c Coord, parent map[astarState]astarState) bool {
-	for ok := true; ok; st, ok = parent[st] {
-		if st.at == c {
-			return true
-		}
+// dirIndex is the index of d in directions.
+func dirIndex(d Sides) int {
+	switch d {
+	case east:
+		return 0
+	case south:
+		return 1
+	case west:
+		return 2
 	}
-	return false
+	return 3
 }
 
 // path follows the parent links back from the state at the stop cell to a
 // start state, the only states without a parent: nothing is cheaper than
 // a start, so no other way to one ever replaces it.
-func (a *astar) path(end astarState, cost int, parent map[astarState]astarState, startOf, stopAt map[Coord]int) astarPath {
+func (a *astar) path(end int32, cost int, parent []int32, coordOf func(int32) Coord, startOf, stopAt []int32, cellIndex func(Coord) int) astarPath {
 	var cells []Coord
-	for st, ok := end, true; ok; st, ok = parent[st] {
-		cells = append(cells, st.at)
+	for st := end; st != -1; st = parent[st] {
+		cells = append(cells, coordOf(st))
 	}
-	for i, j := 0, len(cells)-1; i < j; i, j = i+1, j-1 {
-		cells[i], cells[j] = cells[j], cells[i]
+	slices.Reverse(cells)
+	return astarPath{
+		cells: cells,
+		start: int(startOf[cellIndex(cells[0])]) - 1,
+		stop:  int(stopAt[cellIndex(cells[len(cells)-1])]) - 1,
+		cost:  cost,
 	}
-	return astarPath{cells: cells, start: startOf[cells[0]], stop: stopAt[end.at], cost: cost}
 }

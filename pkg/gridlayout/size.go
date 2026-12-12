@@ -1,0 +1,424 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+
+// Translated from Graph::Easy 0.76, Layout/Grid.pm: _prepare_layout and
+// _balance_sizes, with sizes for this package's drawing (DESIGN.md §3.9).
+
+package gridlayout
+
+import (
+	"slices"
+
+	"github.com/AlexanderGrooff/mermaid-ascii/pkg/graphmodel"
+	"github.com/AlexanderGrooff/mermaid-ascii/pkg/gridlayout/internal/cells"
+)
+
+// balanceSizes is _balance_sizes: grow the smallest entry by one, the
+// first of equal ones, until the sum reaches need. Graph::Easy skips zero
+// entries and miscounts the index when one precedes the smallest
+// (ALGORITHM.md §13 D13); here every entry counts.
+func balanceSizes(sizes []int, need int) {
+	sum := 0
+	for _, s := range sizes {
+		sum += s
+	}
+	for ; sum < need && len(sizes) > 0; sum++ {
+		smallest := 0
+		for i, s := range sizes {
+			if s < sizes[smallest] {
+				smallest = i
+			}
+		}
+		sizes[smallest]++
+	}
+}
+
+// axis maps grid columns (or rows) to character columns (rows).
+type axis struct {
+	keys  []int       // occupied grid coordinates, ascending
+	size  map[int]int // lookup only: characters taken by each
+	start map[int]int // lookup only: first character of each
+	total int
+}
+
+func newAxis() *axis { return &axis{size: map[int]int{}, start: map[int]int{}} }
+
+func (a *axis) need(k, n int) {
+	if _, ok := a.size[k]; !ok {
+		a.keys = append(a.keys, k)
+	}
+	a.size[k] = max(a.size[k], n)
+}
+
+func (a *axis) finish() {
+	slices.Sort(a.keys)
+	a.total = 0
+	for _, k := range a.keys {
+		a.start[k] = a.total
+		a.total += a.size[k]
+	}
+}
+
+// span is the characters from grid coordinate k for n coordinates.
+func (a *axis) span(k, n int) (start, length int) {
+	for i := k; i < k+n; i++ {
+		length += a.size[i]
+	}
+	return a.start[k], length
+}
+
+// between are the occupied coordinates strictly between lo and hi.
+func (a *axis) between(lo, hi int) []int {
+	var out []int
+	for _, k := range a.keys {
+		if k > lo && k < hi {
+			out = append(out, k)
+		}
+	}
+	return out
+}
+
+// isLoop reports whether path is a self-loop in one cell.
+func isLoop(path []piece) bool {
+	return len(path) == 1 && path[0].start != 0 && path[0].start == path[0].end
+}
+
+// pieceSize is the smallest cell, in characters, that piece p of edge e
+// can be drawn in: a straight piece takes nothing along its run, a piece
+// at a node leaves the padding between the box and the next one, a loop
+// needs room for its three sides.
+func (g *engine) pieceSize(e int, p piece, o graphmodel.Options) (w, h int) {
+	if isLoop(g.edges[e].path) {
+		if p.start == north || p.start == south {
+			return 5, 2
+		}
+		return 3, 5
+	}
+	if p.sides&(east|west) != 0 {
+		h = 1
+	}
+	if p.sides&(north|south) != 0 {
+		w = 1
+	}
+	ends := p.start | p.end
+	if ends&(east|west) != 0 {
+		w = max(w, o.PaddingX, 1)
+	}
+	if ends&(north|south) != 0 {
+		h = max(h, o.PaddingY, 1)
+	}
+	// One piece with a head at each end needs two characters between.
+	if me := g.m.Edges[e]; len(g.edges[e].path) == 1 && me.Head != graphmodel.HeadNone && me.Tail != graphmodel.HeadNone {
+		if ends&(east|west) != 0 {
+			w = max(w, 2)
+		} else {
+			h = max(h, 2)
+		}
+	}
+	return w, h
+}
+
+// nodeSize is the size of a node's box in characters: the label, a
+// border, and BorderPadding columns either side; blank rows above and
+// below only for BorderPadding above 1 (DESIGN.md §3.9).
+func (g *engine) nodeSize(n int, o graphmodel.Options) (w, h int) {
+	label := g.m.Nodes[n].Label
+	for _, l := range label {
+		w = max(w, cells.Width(l))
+	}
+	pad := max(o.BorderPadding, 0)
+	return w + 2 + 2*pad, len(label) + 2 + 2*max(pad-1, 0)
+}
+
+// size turns the grid into a placement in characters (§3.9).
+func (g *engine) size(o graphmodel.Options) graphmodel.Placed {
+	cols, rows := newAxis(), newAxis()
+	for n, nd := range g.nodes {
+		if !nd.placed {
+			continue
+		}
+		w, h := g.nodeSize(n, o)
+		if nd.cx == 1 {
+			cols.need(nd.pos.X, w)
+		}
+		if nd.cy == 1 {
+			rows.need(nd.pos.Y, h)
+		}
+		// Every column and row of a block takes three characters at least,
+		// so that a line meeting it in the middle of one misses the corners.
+		for x := nd.pos.X; x < nd.pos.X+nd.cx; x++ {
+			cols.need(x, min(nd.cx-1, 1)*3)
+		}
+		for y := nd.pos.Y; y < nd.pos.Y+nd.cy; y++ {
+			rows.need(y, min(nd.cy-1, 1)*3)
+		}
+	}
+	for e, ed := range g.edges {
+		for _, p := range ed.path {
+			w, h := g.pieceSize(e, p, o)
+			cols.need(p.at.X, w)
+			rows.need(p.at.Y, h)
+		}
+	}
+
+	// Multi-cell nodes spread their size over their columns and rows, in
+	// row-major order of their top-left cells.
+	var multi []int
+	for n, nd := range g.nodes {
+		if nd.placed && (nd.cx > 1 || nd.cy > 1) {
+			multi = append(multi, n)
+		}
+	}
+	slices.SortStableFunc(multi, func(a, b int) int {
+		pa, pb := g.nodes[a].pos, g.nodes[b].pos
+		if pa.Y != pb.Y {
+			return pa.Y - pb.Y
+		}
+		return pa.X - pb.X
+	})
+	for _, n := range multi {
+		nd := g.nodes[n]
+		w, h := g.nodeSize(n, o)
+		spread := func(a *axis, from, count, need int) {
+			sizes := make([]int, count)
+			for i := range sizes {
+				sizes[i] = a.size[from+i]
+			}
+			balanceSizes(sizes, need)
+			for i, s := range sizes {
+				a.size[from+i] = s
+			}
+		}
+		spread(cols, nd.pos.X, nd.cx, w)
+		spread(rows, nd.pos.Y, nd.cy, h)
+	}
+	g.keepApart(cols, rows, o)
+	cols.finish()
+	rows.finish()
+
+	p := graphmodel.Placed{
+		Width:  cols.total,
+		Height: rows.total,
+		Nodes:  make([]graphmodel.NodeBox, len(g.nodes)),
+		Edges:  make([]graphmodel.EdgeCells, len(g.edges)),
+		Groups: make([]graphmodel.GroupBox, len(g.m.Groups)),
+	}
+	for n, nd := range g.nodes {
+		if nd.placed {
+			p.Nodes[n] = g.box(n, cols, rows)
+		}
+	}
+	for e := range g.edges {
+		p.Edges[e] = graphmodel.EdgeCells{Cells: g.edgeCells(e, cols, rows)}
+	}
+	return p
+}
+
+// keepApart gives the columns between two nodes in one grid row together
+// at least PaddingX characters, and the rows between two nodes in one grid
+// column at least PaddingY, so that boxes without an edge between them do
+// not touch. Graph::Easy lets empty columns take no space at all.
+func (g *engine) keepApart(cols, rows *axis, o graphmodel.Options) {
+	apart := func(a *axis, lo, hi, need int) {
+		ks := a.between(lo, hi)
+		if len(ks) == 0 {
+			return
+		}
+		sum := 0
+		for _, k := range ks {
+			sum += a.size[k]
+		}
+		if sum < need {
+			a.size[ks[0]] += need - sum
+		}
+	}
+	for a := range g.nodes {
+		na := g.nodes[a]
+		for b := range g.nodes {
+			nb := g.nodes[b]
+			if a == b || !na.placed || !nb.placed {
+				continue
+			}
+			sharesRow := na.pos.Y < nb.pos.Y+nb.cy && nb.pos.Y < na.pos.Y+na.cy
+			sharesCol := na.pos.X < nb.pos.X+nb.cx && nb.pos.X < na.pos.X+na.cx
+			if sharesRow && na.pos.X+na.cx <= nb.pos.X {
+				apart(cols, na.pos.X+na.cx-1, nb.pos.X, max(o.PaddingX, 1))
+			}
+			if sharesCol && na.pos.Y+na.cy <= nb.pos.Y {
+				apart(rows, na.pos.Y+na.cy-1, nb.pos.Y, max(o.PaddingY, 1))
+			}
+		}
+	}
+}
+
+// box is node n's box, stretched over its columns and rows, the label
+// centred: the left half of an odd spare column and the upper half of an
+// odd spare row.
+func (g *engine) box(n int, cols, rows *axis) graphmodel.NodeBox {
+	nd := g.nodes[n]
+	x, w := cols.span(nd.pos.X, nd.cx)
+	y, h := rows.span(nd.pos.Y, nd.cy)
+	b := graphmodel.NodeBox{Rect: graphmodel.Rect{X: x, Y: y, W: w, H: h}}
+	label := g.m.Nodes[n].Label
+	top := y + 1 + (h-2-len(label))/2
+	for k, line := range label {
+		b.Lines = append(b.Lines, graphmodel.TextAt{X: x + 1 + (w-2-cells.Width(line))/2, Y: top + k, Text: line})
+	}
+	return b
+}
+
+// cellRect is a grid cell in characters, and the column and row its lines
+// run on: the middle, the left or upper of two.
+func cellRect(c Coord, cols, rows *axis) (r graphmodel.Rect, cx, cy int) {
+	r = graphmodel.Rect{X: cols.start[c.X], Y: rows.start[c.Y], W: cols.size[c.X], H: rows.size[c.Y]}
+	return r, r.X + (r.W-1)/2, r.Y + (r.H-1)/2
+}
+
+// edgeCells draws edge e's path in characters: from the source border to
+// the target border through the middle of each cell, with a port where a
+// line leaves or meets a box without a head, an arrowhead beside the
+// border where it has one, and the crossings marked (DESIGN.md §2.4, §4).
+func (g *engine) edgeCells(e int, cols, rows *axis) []graphmodel.EdgeCell {
+	path := g.edges[e].path
+	if len(path) == 0 {
+		return nil
+	}
+	var core []Coord             // the characters inside grid cells, source to target
+	crossing := map[Coord]bool{} // lookup only
+	var srcBorder, dstBorder Coord
+	if isLoop(path) {
+		core, srcBorder, dstBorder = loopCells(path[0], cols, rows)
+	} else {
+		for i, p := range path {
+			r, cx, cy := cellRect(p.at, cols, rows)
+			if r.W == 0 || r.H == 0 {
+				continue // a straight piece in a column or row that takes no room
+			}
+			in := p.start
+			if i > 0 {
+				in = toward(p.at, path[i-1].at)
+			}
+			out := p.end
+			if i < len(path)-1 {
+				out = toward(p.at, path[i+1].at)
+			}
+			core = append(core, halfLine(r, cx, cy, in, true)...)
+			core = append(core, Coord{cx, cy})
+			core = append(core, halfLine(r, cx, cy, out, false)...)
+			if cl := g.cells[p.at]; cl.pieces[1].edge >= 0 {
+				crossing[Coord{cx, cy}] = true
+			}
+		}
+		first, last := core[0], core[len(core)-1]
+		srcBorder, dstBorder = first.step(path[0].start), last.step(path[len(path)-1].end)
+	}
+
+	me := g.m.Edges[e]
+	var out []graphmodel.EdgeCell
+	add := func(c Coord, kind graphmodel.CellKind, sides Sides) {
+		out = append(out, graphmodel.EdgeCell{X: c.X, Y: c.Y, Kind: kind, Sides: sides})
+	}
+	if me.Tail == graphmodel.HeadNone {
+		add(srcBorder, graphmodel.Segment, toward(srcBorder, core[0]))
+	}
+	for i, c := range core {
+		var sides Sides
+		if i > 0 {
+			sides |= toward(c, core[i-1])
+		} else {
+			sides |= toward(c, srcBorder)
+		}
+		if i < len(core)-1 {
+			sides |= toward(c, core[i+1])
+		} else {
+			sides |= toward(c, dstBorder)
+		}
+		switch {
+		case i == 0 && me.Tail != graphmodel.HeadNone:
+			add(c, graphmodel.Arrowhead, toward(c, srcBorder))
+		case i == len(core)-1 && me.Head != graphmodel.HeadNone:
+			add(c, graphmodel.Arrowhead, toward(c, dstBorder))
+		case crossing[c]:
+			add(c, graphmodel.Crossing, sides)
+		case sides == east|west || sides == north|south:
+			add(c, graphmodel.Segment, sides)
+		default:
+			add(c, graphmodel.Corner, sides)
+		}
+	}
+	if me.Head == graphmodel.HeadNone {
+		add(dstBorder, graphmodel.Segment, toward(dstBorder, core[len(core)-1]))
+	}
+	return out
+}
+
+// halfLine is the characters of cell r from its border on side s to the
+// middle (cx, cy), the middle left out: toward the middle when in, away
+// from it otherwise.
+func halfLine(r graphmodel.Rect, cx, cy int, s Sides, in bool) []Coord {
+	var out []Coord
+	switch s {
+	case east:
+		for x := r.X + r.W - 1; x > cx; x-- {
+			out = append(out, Coord{x, cy})
+		}
+	case west:
+		for x := r.X; x < cx; x++ {
+			out = append(out, Coord{x, cy})
+		}
+	case south:
+		for y := r.Y + r.H - 1; y > cy; y-- {
+			out = append(out, Coord{cx, y})
+		}
+	case north:
+		for y := r.Y; y < cy; y++ {
+			out = append(out, Coord{cx, y})
+		}
+	}
+	if !in {
+		slices.Reverse(out)
+	}
+	return out
+}
+
+// loopCells draws a self-loop beside the node, against the node's border:
+// out from the border, round and back in two characters further along,
+// e.g. above a node:
+//
+//	┌─┐
+//	│ ▼
+//	┴──
+func loopCells(p piece, cols, rows *axis) (core []Coord, src, dst Coord) {
+	r, cx, cy := cellRect(p.at, cols, rows)
+	switch p.start { // the side facing the node
+	case south: // the loop is above the node
+		b := r.Y + r.H // the node's top border
+		return []Coord{{cx - 1, b - 1}, {cx - 1, b - 2}, {cx, b - 2}, {cx + 1, b - 2}, {cx + 1, b - 1}},
+			Coord{cx - 1, b}, Coord{cx + 1, b}
+	case north: // below
+		b := r.Y - 1
+		return []Coord{{cx - 1, b + 1}, {cx - 1, b + 2}, {cx, b + 2}, {cx + 1, b + 2}, {cx + 1, b + 1}},
+			Coord{cx - 1, b}, Coord{cx + 1, b}
+	case west: // right of the node
+		b := r.X - 1
+		return []Coord{{b + 1, cy - 1}, {b + 2, cy - 1}, {b + 2, cy}, {b + 2, cy + 1}, {b + 1, cy + 1}},
+			Coord{b, cy - 1}, Coord{b, cy + 1}
+	default: // left of the node
+		b := r.X + r.W
+		return []Coord{{b - 1, cy - 1}, {b - 2, cy - 1}, {b - 2, cy}, {b - 2, cy + 1}, {b - 1, cy + 1}},
+			Coord{b, cy - 1}, Coord{b, cy + 1}
+	}
+}
+
+// Easy is the "easy" layout: Graph::Easy's, translated (package doc).
+type Easy struct{}
+
+var _ graphmodel.Layout = Easy{}
+
+// Place lays m out and returns the placement in characters with the
+// diagnostics: an edge that cannot be routed is reported, never dropped
+// silently, and has no cells in the placement.
+func (Easy) Place(m graphmodel.Model, o graphmodel.Options) (graphmodel.Placed, []graphmodel.Diagnostic) {
+	g := newEngine(m)
+	g.layoutGrid()
+	return g.size(o), g.diagnostics()
+}
