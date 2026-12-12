@@ -51,6 +51,9 @@ const (
 func (c *checker) text(text string) {
 	want := c.expected()
 	rows := strings.Split(text, "\n")
+	if text == "" {
+		rows = nil // an empty graph draws nothing
+	}
 	if len(rows) != c.p.Height {
 		c.add(Text, "", "text has %d rows, the canvas %d", len(rows), c.p.Height)
 	}

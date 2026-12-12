@@ -1,0 +1,5 @@
+digraph {
+  req -> resp [label="valid token"];
+  req -> e401 [label="expired"];
+  req [label="Request"]; resp [label="Response"]; e401 [label="401"];
+}

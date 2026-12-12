@@ -1,0 +1,5 @@
+edge	Bonn	Koblenz	
+edge	Köln	Bonn	
+node	Bonn	Bonn
+node	Koblenz	Koblenz
+node	Köln	Köln

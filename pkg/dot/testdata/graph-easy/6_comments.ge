@@ -1,0 +1,13 @@
+edge	a	b	
+edge	a	c	
+edge	a	d	
+edge	b	u	
+edge	c	u	
+edge	d	u	
+edge	my node /* not a comment */	b	
+node	a	a
+node	b	b
+node	c	c
+node	d	d
+node	my node /* not a comment */	my node /* not a comment */
+node	u	u

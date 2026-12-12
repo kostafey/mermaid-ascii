@@ -1,0 +1,7 @@
+edge	a	b	foo
+edge	c	d	foo
+group	cluster_me	a,b
+node	a	a
+node	b	b
+node	c	c
+node	d	d

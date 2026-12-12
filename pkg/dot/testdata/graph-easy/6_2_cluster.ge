@@ -1,0 +1,15 @@
+edge	a	b	
+edge	b	q	
+edge	p	q	
+edge	q	r	
+edge	r	a	
+edge	r	s	
+edge	s	p	
+group	cluster_first	a,b
+group	cluster_second	p,q,r,s
+node	a	a
+node	b	b
+node	p	p
+node	q	q
+node	r	r
+node	s	s

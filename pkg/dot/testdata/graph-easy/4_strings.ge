@@ -1,0 +1,6 @@
+edge	bonn	berlin	train (ICE)
+edge	bonntest	Cottbus	
+node	Cottbus	Cottbus
+node	berlin	Berlin Ost
+node	bonn	Bonn am Rhein
+node	bonntest	Bonn (Rhei  n)

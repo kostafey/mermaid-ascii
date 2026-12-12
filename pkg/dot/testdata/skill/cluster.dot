@@ -1,0 +1,5 @@
+digraph {
+  subgraph cluster_back { label="Backend"; api -> worker; }
+  browser -> api;
+  worker -> db [style=dashed, label="async"];
+}

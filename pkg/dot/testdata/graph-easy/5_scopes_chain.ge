@@ -1,0 +1,11 @@
+edge	a	b	
+edge	a	c	
+edge	a	d	
+edge	b	o	
+edge	c	o	
+edge	d	o	
+node	a	a
+node	b	b
+node	c	c
+node	d	d
+node	o	o

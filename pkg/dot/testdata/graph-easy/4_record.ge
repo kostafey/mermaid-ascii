@@ -1,0 +1,5 @@
+edge	node1.0	node2.1	
+node	node1.0	test
+node	node1.1	split
+node	node2.0	record
+node	node2.1	test

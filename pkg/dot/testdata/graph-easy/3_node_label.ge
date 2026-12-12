@@ -1,0 +1,4 @@
+edge	0	1	\\E Graphname \\T \\H
+node	0	Graphname 0
+node	1	Graphname 1
+node	2	Name: 2 Graphname

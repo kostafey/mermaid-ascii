@@ -1,0 +1,7 @@
+node	<f1> A | <f2> B | C.0	A
+node	<f1> A | <f2> B | C.1	B
+node	<f1> A | <f2> B | C.2	C
+node	<f1> Aa | <f2> Bb | Cc	<f1> Aa | <f2> Bb | Cc
+node	a.0	AA
+node	a.1	BB
+node	a.2	CC

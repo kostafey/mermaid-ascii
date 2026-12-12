@@ -1,0 +1,1 @@
+error	' ( Left:  [ A ]  -> [ B ]) { align: left; } ( Right: [ C ] -> [ D ]) { align: right; } ( Center: [ E ] -> [ F ]) { align: center; }' not recognized by Graph::Easy::Parser::Graphviz at scripts/graph-easy-dot-lists.pl line 41.

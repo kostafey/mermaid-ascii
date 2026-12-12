@@ -1,0 +1,8 @@
+edge	aaaaaaaaaaaaaaaaaaa	b	
+edge	c	ddddddddddddddd	
+group	cluster_0	aaaaaaaaaaaaaaaaaaa,b
+group	cluster_1	c,ddddddddddddddd
+node	aaaaaaaaaaaaaaaaaaa	aaaaaaaaaaaaaaaaaaa
+node	b	b
+node	c	c
+node	ddddddddddddddd	ddddddddddddddd

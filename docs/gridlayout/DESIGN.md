@@ -562,6 +562,8 @@ text lines on stderr, or one JSON object with `--diagnostics json` (task
 | `syntax` | error (exit 1) | DOT parser; Mermaid lines the parser could not read: a `Fallback` node (SEAM.md §2) whose ID is not a plain node id, such as `A B C`, and is not a `class`/`style`/`linkStyle` line (a lone `A[label]` is a `Fallback` node too, and valid) |
 | `ignored-statement` | info | Mermaid `class`, `style`, `linkStyle` in the easy layout |
 | `ignored-attribute` | info | DOT attribute not in the subset, once per name |
+| `number-split` | warning | DOT `123abc`, read as two ids (§9.2) |
+| `node-in-two-clusters` | warning | DOT node mentioned in two clusters apart (§9.2) |
 | `rejected` | error (exit 3) | DOT with `--layout classic`; an empty graph |
 | `too-many-nodes` | warning | more than 40 nodes |
 | `hint-ignored` | warning | §6 |
@@ -637,6 +639,43 @@ other escapes are kept for labels.
   `label=<...>`, ports, `shape=record`/`Mrecord` with `|` or `{}` in the
   label.
 - Everything else: ignored with one `ignored-attribute` per name.
+
+As built (the parser came before the hints of §6 and the CLI of §9.3):
+
+- The lexer reads one token at a time, so the first error in reading
+  order is the one reported; an unclosed `{` names the line of the
+  innermost brace still open at the end.
+- `attr` may be a bare name, read as `name=true`, as Graph::Easy reads
+  `node [ center ]`; Graphviz rejects it.
+- A numeral running into letters, `123abc`, is two ids, as Graphviz and
+  Graph::Easy both read it, with a `number-split` warning.
+- The `cluster` prefix is matched in any case. A cluster without a
+  `label` has no title (Graphviz; Graph::Easy shows its name), and the
+  root graph's `label` is not inherited by clusters (Graphviz does that).
+  A cluster named twice is one group.
+- A node belongs to the deepest cluster it is mentioned in; one mentioned
+  in two clusters apart stays in the first, with a `node-in-two-clusters`
+  warning, since the model keeps a node in one group.
+- `strict`: a repeated edge between the same nodes (either way round in a
+  `graph`) only adds its statement's attributes to the first.
+- Labels: HTML entities are decoded after `\N` etc. and before the line
+  breaks, Graphviz's order. Ids are kept exactly as written, blanks and
+  backslashes included; Graph::Easy trims them.
+- `arrowhead`/`arrowtail` `dot` and `odot` give the circle head; any other
+  name an arrow. `style` is a list: `dashed`/`dotted` win over `bold` and
+  `setlinewidth(w > 1)`.
+- Until §6 is built, `style=invis` leaves the edge out of the model, and
+  `rank` and `constraint` are `ignored-attribute`.
+- Syntax errors carry these `fixes`: `close-brace`, `close-bracket`,
+  `close-quote`, `close-comment`, `plain-label` (an HTML label),
+  `plain-label:<node>` (record fields), `drop-port:<node>`,
+  `quote-id[:<id>]`, `use-edge-op:--|->`, `use-digraph`, `use-graph`.
+- Tests: Graph::Easy's `t/in/dot` with the lists Graph::Easy reads
+  (`scripts/graph-easy-dot-lists.pl`): 25 files read alike, 12 rejected
+  (ports, records, HTML labels, `--` in a digraph, a file in Graph::Easy's
+  own syntax), 4 read otherwise, each with its reason in the test; the 54
+  cases of `t/parser_dot.t`, 43 alike; every file that parses, and the
+  examples of the graph-easy skill, laid out and checked.
 
 ### 9.3 Front-end selection
 

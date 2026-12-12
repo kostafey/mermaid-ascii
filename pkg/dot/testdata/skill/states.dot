@@ -1,0 +1,6 @@
+digraph {
+  Idle -> Running [label="start"];
+  Running -> Paused [label="pause"];
+  Paused -> Running [label="resume"];
+  Running -> Idle [label="stop"];
+}

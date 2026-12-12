@@ -1,0 +1,17 @@
+edge	A	B	
+edge	A	F	
+edge	B	C	
+edge	C	D	
+edge	D	E	
+edge	F	G	
+edge	G	H	
+edge	H	I	
+node	A	A
+node	B	B
+node	C	C
+node	D	D
+node	E	E
+node	F	F
+node	G	G
+node	H	H
+node	I	I

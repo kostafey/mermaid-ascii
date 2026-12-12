@@ -1,0 +1,6 @@
+edge	bonn.1	berlin.0	
+edge	bonn.1	berlin.1	
+node	berlin.0	berlin N
+node	berlin.1	w
+node	bonn.0	bonn N
+node	bonn.1	S

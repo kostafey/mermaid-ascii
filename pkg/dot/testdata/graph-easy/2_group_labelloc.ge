@@ -1,0 +1,4 @@
+edge	Zugspitze	Wasserkuppe	
+group	cluster0	Wasserkuppe,Zugspitze
+node	Wasserkuppe	Wasserkuppe
+node	Zugspitze	Zugspitze

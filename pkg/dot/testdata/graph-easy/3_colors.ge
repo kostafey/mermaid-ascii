@@ -1,0 +1,6 @@
+edge	A	B	
+edge	B	C	
+group	cluster_1	A,B
+node	A	A
+node	B	B
+node	C	C

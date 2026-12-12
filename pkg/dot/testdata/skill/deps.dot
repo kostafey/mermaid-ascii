@@ -1,0 +1,7 @@
+digraph {
+  app -> {api ui config};
+  api -> {db auth config};
+  ui -> {auth config};
+  auth -> db;
+  db -> config;
+}

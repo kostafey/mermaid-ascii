@@ -1,0 +1,10 @@
+The *.dot files here are Graph::Easy 0.76's t/in/dot/*.dot, unchanged, and
+stay under Graph::Easy's licence (GPL 2.0 or later; see NOTICE). Each *.ge
+file lists the nodes, edges and groups Graph::Easy itself reads from the
+.dot file next to it, written by
+
+    GRAPH_EASY=/path/to/Graph-Easy-0.76 \
+      scripts/graph-easy-dot-lists.pl pkg/dot/testdata/graph-easy/*.dot
+
+../parser_dot.txt is the data section of Graph::Easy's t/parser_dot.t.
+corpus_test.go says which files and cases are read otherwise, and why.
