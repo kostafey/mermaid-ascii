@@ -10,6 +10,10 @@ package gridlayout
 type cell struct {
 	node   int // node index, -1 if none
 	pieces [2]pieceRef
+	// border is the side of group frame's line in a frame cell (north for
+	// the top line), all four at a corner, 0 off a frame.
+	border Sides
+	group  int // the group whose frame this is
 }
 
 type pieceRef struct{ edge, piece int } // edge -1 if none
@@ -107,15 +111,34 @@ func (g *engine) nodeAt(c Coord) int {
 	return -1
 }
 
-// use is what A* may do at c: pass a free cell, cross a plain straight
-// piece of one other edge, nothing else.
-func (g *engine) use(c Coord) cellUse {
+// useFor is what A* may do at c for edge e: pass a free cell, cross a
+// plain straight piece of one other edge, nothing else; for groups (§5),
+// cross a frame straight when exactly one end of e is inside the group,
+// and pass the inside of a group only with an end of e in it.
+func (g *engine) useFor(e int, c Coord) cellUse {
 	cl, ok := g.cells[c]
-	switch {
-	case !ok:
+	if !ok {
+		if !g.passable(e, c) {
+			return cellBlocked
+		}
 		return cellFree
-	case cl.node >= 0 || cl.pieces[0].edge < 0 || cl.pieces[1].edge >= 0:
-		return cellBlocked // a node, a reserved cell, a crossing
+	}
+	if cl.border != 0 && cl.pieces[0].edge < 0 {
+		ed := g.edges[e]
+		if g.inside(cl.group, ed.from) == g.inside(cl.group, ed.to) {
+			return cellBlocked
+		}
+		switch cl.border {
+		case north, south:
+			return cellBorderH
+		case east, west:
+			return cellBorderV
+		}
+		return cellBlocked // a corner
+	}
+	switch {
+	case cl.node >= 0 || cl.pieces[0].edge < 0 || cl.pieces[1].edge >= 0 || cl.border != 0:
+		return cellBlocked // a node, a reserved cell, a crossing, a crossed frame
 	}
 	p := g.edges[cl.pieces[0].edge].path[cl.pieces[0].piece]
 	switch {
@@ -144,9 +167,12 @@ func (g *engine) placeAt(n int, pos Coord) {
 func (g *engine) addPath(e int, path []piece) {
 	for i, p := range path {
 		cl, ok := g.cells[p.at]
-		if !ok {
+		switch {
+		case !ok:
 			cl = cell{node: -1, pieces: [2]pieceRef{{e, i}, noPiece}}
-		} else {
+		case cl.pieces[0].edge < 0: // a frame
+			cl.pieces[0] = pieceRef{e, i}
+		default:
 			cl.pieces[1] = pieceRef{e, i}
 		}
 		g.setCell(p.at, cl)
@@ -181,6 +207,10 @@ func (g *engine) bounds() (lo, hi Coord, ok bool) {
 	}
 	for _, c := range g.reserved {
 		add(c)
+	}
+	for _, f := range g.frames {
+		add(f.pos)
+		add(Coord{f.pos.X + f.cx - 1, f.pos.Y + f.cy - 1})
 	}
 	return Coord{lo.X - 1, lo.Y - 1}, Coord{hi.X + 1, hi.Y + 1}, ok
 }

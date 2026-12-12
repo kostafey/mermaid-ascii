@@ -7,6 +7,7 @@ package gridlayout
 
 import (
 	"slices"
+	"strings"
 
 	"github.com/AlexanderGrooff/mermaid-ascii/pkg/graphmodel"
 	"github.com/AlexanderGrooff/mermaid-ascii/pkg/gridlayout/internal/cells"
@@ -183,6 +184,21 @@ func (g *engine) size(o graphmodel.Options) graphmodel.Placed {
 			rows.need(p.at.Y, h)
 		}
 	}
+	// A frame's cells are two characters across: the line outside, a
+	// blank inside.
+	for _, f := range g.frames {
+		right, bottom := f.pos.X+f.cx-1, f.pos.Y+f.cy-1
+		for x := f.pos.X; x <= right; x++ {
+			cols.need(x, 0)
+		}
+		for y := f.pos.Y; y <= bottom; y++ {
+			rows.need(y, 0)
+		}
+		cols.need(f.pos.X, 2)
+		cols.need(right, 2)
+		rows.need(f.pos.Y, 2)
+		rows.need(bottom, 2)
+	}
 
 	// Multi-cell nodes spread their size over their columns and rows, in
 	// row-major order of their top-left cells.
@@ -215,13 +231,25 @@ func (g *engine) size(o graphmodel.Options) graphmodel.Placed {
 		spread(cols, nd.pos.X, nd.cx, w)
 		spread(rows, nd.pos.Y, nd.cy, h)
 	}
+	// A group label goes on the top line: "┌─ label ─┐" at least.
+	for _, f := range g.frames {
+		if lw := cells.Width(groupLabel(g.m, f.group)); lw > 0 {
+			inner := make([]int, f.cx-2)
+			for i := range inner {
+				inner[i] = cols.size[f.pos.X+1+i]
+			}
+			balanceSizes(inner, lw+2)
+			for i, w := range inner {
+				cols.size[f.pos.X+1+i] = w
+			}
+		}
+	}
 	g.keepApart(cols, rows, o)
 	cols.finish()
 	rows.finish()
+	labels := g.groupLabels(cols, rows)
 
 	p := graphmodel.Placed{
-		Width:  cols.total,
-		Height: rows.total,
 		Nodes:  make([]graphmodel.NodeBox, len(g.nodes)),
 		Edges:  make([]graphmodel.EdgeCells, len(g.edges)),
 		Groups: make([]graphmodel.GroupBox, len(g.m.Groups)),
@@ -234,13 +262,74 @@ func (g *engine) size(o graphmodel.Options) graphmodel.Placed {
 	for e := range g.edges {
 		p.Edges[e] = g.edgeCells(e, cols, rows)
 	}
+	for _, f := range g.frames {
+		x, w := cols.span(f.pos.X, f.cx)
+		y, h := rows.span(f.pos.Y, f.cy)
+		p.Groups[f.group] = graphmodel.GroupBox{Rect: graphmodel.Rect{X: x, Y: y, W: w, H: h}, Label: labels[f.group]}
+	}
+	p.Width, p.Height = cols.total, rows.total
 	return p
 }
 
-// keepApart gives the columns between two nodes in one grid row together
-// at least PaddingX characters, and the rows between two nodes in one grid
-// column at least PaddingY, so that boxes without an edge between them do
-// not touch. Graph::Easy lets empty columns take no space at all.
+func groupLabel(m graphmodel.Model, gi int) string {
+	return strings.Join(m.Groups[gi].Label, " ")
+}
+
+// groupLabels places each group's label on its top line, in the first
+// gap wide enough between the edges crossing that line. When a group has
+// none, its last inner column grows to make one at its right end, and the
+// labels are placed again from the start, since the columns moved.
+func (g *engine) groupLabels(cols, rows *axis) map[int]graphmodel.TextAt {
+	for {
+		out, grown := g.placeGroupLabels(cols, rows)
+		if !grown {
+			return out
+		}
+	}
+}
+
+func (g *engine) placeGroupLabels(cols, rows *axis) (map[int]graphmodel.TextAt, bool) {
+	out := map[int]graphmodel.TextAt{} // lookup only
+	for _, f := range g.frames {
+		text := groupLabel(g.m, f.group)
+		lw := cells.Width(text)
+		if lw == 0 {
+			continue
+		}
+		x0, w := cols.span(f.pos.X, f.cx)
+		var crossings []int // characters of the top line an edge crosses
+		for x := f.pos.X; x < f.pos.X+f.cx; x++ {
+			if cl := g.cells[Coord{x, f.pos.Y}]; cl.pieces[0].edge >= 0 {
+				crossings = append(crossings, cols.start[x]+(cols.size[x]-1)/2)
+			}
+		}
+		fits := func(at int) bool {
+			for _, c := range crossings {
+				if c >= at-1 && c <= at+lw {
+					return false
+				}
+			}
+			return at+lw <= x0+w-2
+		}
+		at := x0 + 3
+		for !fits(at) && at+lw <= x0+w-2 {
+			at++
+		}
+		if !fits(at) {
+			cols.size[f.pos.X+f.cx-2] += lw + 3
+			cols.finish()
+			return nil, true
+		}
+		out[f.group] = graphmodel.TextAt{X: at, Y: rows.start[f.pos.Y], Text: text}
+	}
+	return out, false
+}
+
+// keepApart gives the columns between two nodes or group frames in one
+// grid row together at least PaddingX characters, and the rows between two
+// in one grid column at least PaddingY, so that boxes without an edge
+// between them do not touch. Graph::Easy lets empty columns take no space
+// at all.
 func (g *engine) keepApart(cols, rows *axis, o graphmodel.Options) {
 	apart := func(a *axis, lo, hi, need int) {
 		ks := a.between(lo, hi)
@@ -255,20 +344,29 @@ func (g *engine) keepApart(cols, rows *axis, o graphmodel.Options) {
 			a.size[ks[0]] += need - sum
 		}
 	}
-	for a := range g.nodes {
-		na := g.nodes[a]
-		for b := range g.nodes {
-			nb := g.nodes[b]
-			if a == b || !na.placed || !nb.placed {
-				continue
+	// Nodes and group frames, as rectangles of cells.
+	type rect struct {
+		pos    Coord
+		cx, cy int
+	}
+	var rects []rect
+	for _, nd := range g.nodes {
+		if nd.placed {
+			rects = append(rects, rect{nd.pos, nd.cx, nd.cy})
+		}
+	}
+	for _, f := range g.frames {
+		rects = append(rects, rect{f.pos, f.cx, f.cy})
+	}
+	for _, a := range rects {
+		for _, b := range rects {
+			sharesRow := a.pos.Y < b.pos.Y+b.cy && b.pos.Y < a.pos.Y+a.cy
+			sharesCol := a.pos.X < b.pos.X+b.cx && b.pos.X < a.pos.X+a.cx
+			if sharesRow && a.pos.X+a.cx <= b.pos.X {
+				apart(cols, a.pos.X+a.cx-1, b.pos.X, max(o.PaddingX, 1))
 			}
-			sharesRow := na.pos.Y < nb.pos.Y+nb.cy && nb.pos.Y < na.pos.Y+na.cy
-			sharesCol := na.pos.X < nb.pos.X+nb.cx && nb.pos.X < na.pos.X+na.cx
-			if sharesRow && na.pos.X+na.cx <= nb.pos.X {
-				apart(cols, na.pos.X+na.cx-1, nb.pos.X, max(o.PaddingX, 1))
-			}
-			if sharesCol && na.pos.Y+na.cy <= nb.pos.Y {
-				apart(rows, na.pos.Y+na.cy-1, nb.pos.Y, max(o.PaddingY, 1))
+			if sharesCol && a.pos.Y+a.cy <= b.pos.Y {
+				apart(rows, a.pos.Y+a.cy-1, b.pos.Y, max(o.PaddingY, 1))
 			}
 		}
 	}
@@ -491,7 +589,12 @@ var _ graphmodel.Layout = Easy{}
 // placed is reported, never dropped silently. An unrouted edge has no
 // cells in the placement.
 func (Easy) Place(m graphmodel.Model, o graphmodel.Options) (graphmodel.Placed, []graphmodel.Diagnostic) {
-	g := newEngine(m)
-	g.layoutGrid()
+	var g *engine
+	if len(m.Groups) > 0 {
+		g = layoutGroups(m)
+	} else {
+		g = newEngine(m)
+		g.layoutGrid()
+	}
 	return g.size(o), g.diagnostics()
 }

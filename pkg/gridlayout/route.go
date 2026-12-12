@@ -19,7 +19,7 @@ func (g *engine) trace(e int) error {
 	ed := g.edges[e]
 	labelled := g.m.Edges[e].Label != ""
 	reserved := g.reservedPorts(e)
-	free := func(c Coord) bool { return !reserved[c] && !g.occupied(c) }
+	free := func(c Coord) bool { return !reserved[c] && !g.occupied(c) && g.passable(e, c) }
 	if ed.from == ed.to {
 		if p := g.loopPath(ed.from, free, labelled); p != nil {
 			g.addPath(e, p)
@@ -52,7 +52,7 @@ func (g *engine) searchPath(e int, reserved map[Coord]bool, free func(Coord) boo
 		if reserved[c] {
 			return cellBlocked
 		}
-		return g.use(c)
+		return g.useFor(e, c)
 	}
 	a := &astar{use: use, min: lo, max: hi, cancel: g.cancel, loop: ed.from == ed.to, straight: straight}
 	for _, p := range g.nearPlaces(ed.from, g.nodes[ed.from].pos, 1, turnLeft(g.flow), true) {
@@ -294,6 +294,9 @@ func straighten(cells []Coord, out, into Sides, free func(Coord) bool) []Coord {
 // it (ALGORITHM.md §11.3); this is new.
 func (g *engine) reservedPorts(e int) map[Coord]bool {
 	pending := make([]int, len(g.nodes))
+	for n, nd := range g.nodes {
+		pending[n] = nd.outer
+	}
 	for i, ed := range g.edges {
 		if i == e || ed.path != nil {
 			continue

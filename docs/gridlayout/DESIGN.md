@@ -442,6 +442,26 @@ placement:
    cross axis, in index order (the shape upstream already draws for
    edge-less declared members).
 
+As built in step 7:
+
+- A block is the box around its content, a ring of two free cells, and
+  the frame on the outer ring. Frame cells are two characters across or
+  high (the line outside, a blank inside); the label goes on the top line,
+  `┌─ label ─┐`, in the first gap between edges crossing it, and the group
+  grows at its right end when there is none.
+- Edges between two direct members of one level are routed in that
+  level's layout. Every other edge counts at its level for ranks, chains
+  and placement only (towards the child block it leads into) and is
+  routed at the end on the grid of the whole graph, in edge index order
+  and without backtracking: a frame is crossed straight, only by an edge
+  with exactly one end inside, and the inside of a group is open only to
+  edges with an end in it. A member counts these edges for its growth and
+  its reserved ports.
+- On 300 random graphs with nested groups, 168 of 3852 edges stay
+  unrouted (all reported); none in the upstream fixtures. Routing those
+  edges in the common parent's layout with backtracking, as point 3 above
+  describes, is the next improvement.
+
 This guarantees the checker's group property by construction. It costs
 Graph::Easy fidelity for graphs with groups, which is unavoidable given
 D14. Nested groups are handled by the recursion. A node in two

@@ -25,9 +25,15 @@ type engine struct {
 
 	cells    map[Coord]cell // lookup only
 	reserved []Coord        // cells taken for good (reserve)
-	log      []undo
-	queue    []action
-	run      runState
+	// Groups (§5): their frames, the innermost group whose inside holds a
+	// cell, and the group tree.
+	frames    []frame
+	interior  map[Coord]int // lookup only
+	groups    []groupInfo
+	nodeGroup []int // innermost group of each node, -1
+	log       []undo
+	queue     []action
+	run       runState
 	// cancel, when set, is asked during long searches whether to stop
 	// (the deadline, DESIGN.md §8).
 	cancel func() bool
@@ -37,16 +43,22 @@ type node struct {
 	cx, cy int   // size in cells (§3.1)
 	pos    Coord // top-left cell, if placed
 	placed bool
-	rank   int // §3.2: longest path from a source, 0 for sources
-	chain  int // chain index, -1
-	next   int // next node in its chain, -1
-	try    int // viable positions to skip when placing (§3.5, §3.6)
+	rank   int  // §3.2: longest path from a source, 0 for sources
+	chain  int  // chain index, -1
+	next   int  // next node in its chain, -1
+	try    int  // viable positions to skip when placing (§3.5, §3.6)
+	fixed  bool // a group block: its size is given, not grown
+	// outer is the number of edges at the node that this layout does not
+	// see: a group member's edges out of the group, routed later (§5).
+	// They count for growth and reserved ports.
+	outer int
 }
 
 type edge struct {
 	from, to      int
 	bidirectional bool // drawn with heads at both ends: followed both ways by chains
 	constraint    bool // counted by ranks and followed by chains
+	route         bool // traced at this level; an edge into a group block is routed later (§5)
 	path          []piece
 }
 
@@ -59,6 +71,7 @@ func newEngine(m graphmodel.Model) *engine {
 		root:     -1,
 		flow:     flowOf(m.Direction),
 		cells:    map[Coord]cell{},
+		interior: map[Coord]int{},
 	}
 	for i := range g.nodes {
 		g.nodes[i] = node{cx: 1, cy: 1, chain: -1, next: -1}
@@ -69,6 +82,7 @@ func newEngine(m graphmodel.Model) *engine {
 			to:            e.To,
 			bidirectional: e.Tail != graphmodel.HeadNone,
 			constraint:    true,
+			route:         true,
 		}
 		g.incident[e.From] = append(g.incident[e.From], i)
 		if e.To != e.From {

@@ -41,6 +41,10 @@ func (b *queueBuilder) place(kind actionKind, n, parent, e int) {
 }
 
 func (b *queueBuilder) trace(e int) {
+	if !b.g.edges[e].route {
+		b.traced[e] = true // routed later, across a group frame (§5)
+		return
+	}
 	if !b.traced[e] {
 		b.traced[e] = true
 		b.q = append(b.q, action{kind: actTrace, node: -1, parent: -1, edge: e})

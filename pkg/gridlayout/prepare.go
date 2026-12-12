@@ -17,8 +17,11 @@ package gridlayout
 func (g *engine) grow() {
 	for n := range g.nodes {
 		nd := &g.nodes[n]
+		if nd.fixed {
+			continue
+		}
 		nd.cx, nd.cy = 1, 1
-		ends, outgoing := 0, false
+		ends, outgoing := nd.outer, nd.outer > 0
 		for _, i := range g.incident[n] {
 			e := g.edges[i]
 			if e.from == n {

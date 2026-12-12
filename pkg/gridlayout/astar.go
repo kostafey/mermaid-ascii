@@ -19,6 +19,8 @@ const (
 	cellCrossH          // a plain horizontal piece of another edge: may be crossed going north or south
 	cellCrossV          // a plain vertical piece of another edge: may be crossed going east or west
 	cellBlocked         // a node, a corner, a crossing, a label, an arrowhead...
+	cellBorderH         // a group's top or bottom frame: may be crossed going north or south
+	cellBorderV         // a group's left or right frame: may be crossed going east or west
 )
 
 // The costs of _astar_modifier.
@@ -244,8 +246,8 @@ func (a *astar) run() (astarPath, error) {
 			open.add(total, astarEntry{state: cur, g: total, done: true})
 		}
 		dirs := directions[:]
-		if u := uses[cellIndex(at)]; u == cellCrossH || u == cellCrossV {
-			dirs = []Sides{dir} // straight through a crossing
+		if u := uses[cellIndex(at)]; u != cellFree {
+			dirs = []Sides{dir} // straight through a crossing or a frame
 		}
 		for _, d := range dirs {
 			if d == opposite(dir) {
@@ -259,7 +261,8 @@ func (a *astar) run() (astarPath, error) {
 			switch {
 			case u == cellBlocked:
 				continue
-			case u == cellCrossH && d != north && d != south, u == cellCrossV && d != east && d != west:
+			case (u == cellCrossH || u == cellBorderH) && d != north && d != south,
+				(u == cellCrossV || u == cellBorderV) && d != east && d != west:
 				continue
 			}
 			// A path does not cross itself. Coming back to a free cell is
