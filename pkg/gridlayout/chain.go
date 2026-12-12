@@ -174,7 +174,10 @@ func (g *engine) followChain(start int, onBranch []bool) int {
 				best, bestLen = s, g.chains[sc].len
 			}
 		}
-		if best >= 0 && best != g.root {
+		// A recursion may have taken chain c over from its start; Graph::Easy
+		// then merges into the emptied chain and leaves the nodes without a
+		// chain start. Here nothing is merged.
+		if best >= 0 && best != g.root && g.chains[c].start >= 0 {
 			g.merge(c, g.nodes[best].chain, best)
 		}
 		onBranch[n] = false

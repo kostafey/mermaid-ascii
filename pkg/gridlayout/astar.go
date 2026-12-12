@@ -66,6 +66,7 @@ type astarStop struct {
 //     one arriving straight wins.
 //   - A crossing is entered and left straight, never at a start or stop
 //     cell, where the edge's end is drawn.
+//   - A path does not pass through its own cells.
 //   - D11: failures are errors.
 //
 // Kept: step 1, bend +6, crossing +30; the heuristic, the Manhattan
@@ -78,6 +79,9 @@ type astar struct {
 	stops    []astarStop
 	limit    int         // steps; 0 means astarLimit
 	cancel   func() bool // asked every 1024 steps, may be nil
+	// loop is set for a self-loop, whose start and stop cells are the
+	// same: a path must then leave its start cell before it may stop.
+	loop bool
 }
 
 // astarPath is a found path: its cells from the start to the stop cell,
@@ -189,7 +193,8 @@ func (a *astar) run() (astarPath, error) {
 		if e.g > g[cur] {
 			continue // a cheaper way to this state was found after this entry was added
 		}
-		if i, ok := stopAt[cur.at]; ok {
+		_, started := parent[cur]
+		if i, ok := stopAt[cur.at]; ok && (!a.loop || started) {
 			total := e.g
 			if cur.dir != a.stops[i].into {
 				total += costBend
@@ -216,6 +221,9 @@ func (a *astar) run() (astarPath, error) {
 			case u == cellCrossH && d != north && d != south, u == cellCrossV && d != east && d != west:
 				continue
 			}
+			if onPath(cur, next, parent) {
+				continue // a path does not cross itself
+			}
 			ns := astarState{next, d}
 			ng := e.g + stepCost(cur.dir, d, u)
 			if old, seen := g[ns]; seen && old <= ng {
@@ -226,6 +234,19 @@ func (a *astar) run() (astarPath, error) {
 			open.add(ng+h(next), astarEntry{state: ns, g: ng})
 		}
 	}
+}
+
+// onPath reports whether cell c is on the path that ends in state st.
+// With the direction in the state, a path could otherwise come back
+// through one of its own cells; that is never cheaper except for a
+// self-loop returning into its own start cell.
+func onPath(st astarState, c Coord, parent map[astarState]astarState) bool {
+	for ok := true; ok; st, ok = parent[st] {
+		if st.at == c {
+			return true
+		}
+	}
+	return false
 }
 
 // path follows the parent links back from the state at the stop cell to a

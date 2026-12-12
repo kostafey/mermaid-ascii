@@ -289,6 +289,14 @@ wins a tie; a crossing is entered and left straight (Graph::Easy only
 restricts the exit), and never lies on a start or stop cell, which carry
 the edge's ends.
 
+**Ports in reserve (new).** When a placed node has no more free cells
+beside it than edge ends still to be routed, those cells are closed to
+other edges. Graph::Easy routes past such a node and later finds no free
+cell beside it, the commonest way it loses an edge (§11.3 of
+ALGORITHM.md). On 200 random graphs this and backtracking (§3.5) together
+cut the edges left unrouted from 163 to 63 of 2344, most of the rest a
+second self-loop at a node, which the self-loop table removes.
+
 **Joints.** Graph::Easy makes joints only for edges sharing a numbered port
 (ALGORITHM.md §7.6), which neither Mermaid nor our DOT subset can express.
 The engine therefore makes no joints in v1; `Placed` and the drawing keep

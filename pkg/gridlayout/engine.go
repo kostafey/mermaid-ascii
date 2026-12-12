@@ -20,19 +20,33 @@ type engine struct {
 	// Graph::Easy's node.edges in ord_values order with ids replaced by
 	// indexes (ALGORITHM.md §12, item 4).
 	incident [][]int
-	root     int // the node the first chain starts at, -1 before chains
+	root     int   // the node the first chain starts at, -1 before chains
+	flow     Sides // the direction of the graph: south for TB, east for LR...
+
+	cells map[Coord]cell // lookup only
+	log   []undo
+	queue []action
+	run   runState
+	// cancel, when set, is asked during long searches whether to stop
+	// (the deadline, DESIGN.md §8).
+	cancel func() bool
 }
 
 type node struct {
-	rank  int // §3.2: longest path from a source, 0 for sources
-	chain int // chain index, -1
-	next  int // next node in its chain, -1
+	cx, cy int   // size in cells (§3.1)
+	pos    Coord // top-left cell, if placed
+	placed bool
+	rank   int // §3.2: longest path from a source, 0 for sources
+	chain  int // chain index, -1
+	next   int // next node in its chain, -1
+	try    int // viable positions to skip when placing (§3.5, §3.6)
 }
 
 type edge struct {
 	from, to      int
 	bidirectional bool // drawn with heads at both ends: followed both ways by chains
 	constraint    bool // counted by ranks and followed by chains
+	path          []piece
 }
 
 func newEngine(m graphmodel.Model) *engine {
@@ -42,9 +56,11 @@ func newEngine(m graphmodel.Model) *engine {
 		edges:    make([]edge, len(m.Edges)),
 		incident: make([][]int, len(m.Nodes)),
 		root:     -1,
+		flow:     flowOf(m.Direction),
+		cells:    map[Coord]cell{},
 	}
 	for i := range g.nodes {
-		g.nodes[i] = node{chain: -1, next: -1}
+		g.nodes[i] = node{cx: 1, cy: 1, chain: -1, next: -1}
 	}
 	for i, e := range m.Edges {
 		g.edges[i] = edge{
@@ -85,4 +101,34 @@ func (g *engine) hasPredecessors(n int) bool {
 		}
 	}
 	return false
+}
+
+// flowOf is Graph::Easy's flow for a direction: TB flows south, LR east,
+// BT north, RL west.
+func flowOf(d graphmodel.Direction) Sides {
+	switch d {
+	case graphmodel.LR:
+		return east
+	case graphmodel.BT:
+		return north
+	case graphmodel.RL:
+		return west
+	default:
+		return south
+	}
+}
+
+// turnLeft is the direction 90 degrees counter-clockwise of s (Graph::Easy
+// _shift(-90)).
+func turnLeft(s Sides) Sides {
+	switch s {
+	case north:
+		return west
+	case west:
+		return south
+	case south:
+		return east
+	default:
+		return north
+	}
 }
