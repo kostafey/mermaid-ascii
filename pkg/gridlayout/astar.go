@@ -85,6 +85,10 @@ type astar struct {
 	// loop is set for a self-loop, whose start and stop cells are the
 	// same: a path must then leave its start cell before it may stop.
 	loop bool
+	// straight asks for a path with at least one straight piece in a
+	// free cell, where an edge label can go (DESIGN.md §3.8). The state
+	// then also holds whether the path has had one.
+	straight bool
 }
 
 // astarPath is a found path: its cells from the start to the stop cell,
@@ -166,16 +170,24 @@ func (a *astar) run() (astarPath, error) {
 	}
 
 	const none = -1
-	g := make([]int32, w*h*4)
-	parent := make([]int32, w*h*4)
+	stride := 1 // states per cell and direction: 2 with the straight bit
+	if a.straight {
+		stride = 2
+	}
+	g := make([]int32, w*h*4*stride)
+	parent := make([]int32, w*h*4*stride)
 	for i := range g {
 		g[i], parent[i] = none, none
 	}
-	state := func(c Coord, d Sides) int32 { return int32(cellIndex(c)*4 + dirIndex(d)) }
+	state := func(c Coord, d Sides, bit int) int32 {
+		return int32((cellIndex(c)*4+dirIndex(d))*stride + bit)
+	}
 	coordOf := func(st int32) Coord {
-		ci := int(st) / 4
+		ci := int(st) / (4 * stride)
 		return Coord{a.min.X + ci%w, a.min.Y + ci/w}
 	}
+	dirOf := func(st int32) Sides { return directions[(int(st)/stride)%4] }
+	bitOf := func(st int32) int { return int(st) % stride }
 	// onPath reports whether cell c is on the path ending in state st.
 	onPath := func(st int32, c Coord) bool {
 		for ; st != none; st = parent[st] {
@@ -192,7 +204,7 @@ func (a *astar) run() (astarPath, error) {
 			continue
 		}
 		startOf[cellIndex(s.at)] = int32(i + 1)
-		st := state(s.at, s.out)
+		st := state(s.at, s.out, 0)
 		g[st] = costStep
 		open.add(costStep+hDist(s.at), astarEntry{state: st, g: costStep})
 	}
@@ -216,14 +228,15 @@ func (a *astar) run() (astarPath, error) {
 			return astarPath{}, errCancelled
 		}
 		cur := e.state
-		at, dir := coordOf(cur), directions[cur%4]
+		at, dir, bit := coordOf(cur), dirOf(cur), bitOf(cur)
 		if e.done {
 			return a.path(cur, e.g, parent, coordOf, startOf, stopAt, cellIndex), nil
 		}
 		if e.g > int(g[cur]) {
 			continue // a cheaper way to this state was found after this entry was added
 		}
-		if i := stopAt[cellIndex(at)]; i != 0 && (!a.loop || parent[cur] != none) {
+		if i := stopAt[cellIndex(at)]; i != 0 && (!a.loop || parent[cur] != none) &&
+			(!a.straight || bit == 1 || dir == a.stops[i-1].into) {
 			total := e.g
 			if dir != a.stops[i-1].into {
 				total += costBend
@@ -251,12 +264,18 @@ func (a *astar) run() (astarPath, error) {
 			}
 			// A path does not cross itself. Coming back to a free cell is
 			// never cheaper for an edge between two nodes, so only a
-			// self-loop, which may return into its own start cell, and a
-			// crossing, which takes one more piece only, need the test.
-			if (a.loop || u != cellFree) && onPath(cur, next) {
+			// self-loop, which may return into its own start cell, a
+			// crossing, which takes one more piece only, and a search for a
+			// straight piece, whose path may come back to find one, need
+			// the test.
+			if (a.loop || a.straight || u != cellFree) && onPath(cur, next) {
 				continue
 			}
-			ns := state(next, d)
+			nb := bit
+			if a.straight && d == dir && uses[cellIndex(at)] == cellFree {
+				nb = 1 // the piece at `at` is straight
+			}
+			ns := state(next, d, nb)
 			ng := e.g + stepCost(dir, d, u)
 			if old := g[ns]; old != none && int(old) <= ng {
 				continue

@@ -141,14 +141,25 @@ func (g *engine) replay(j, i int, all bool) bool {
 	return ok
 }
 
-// diagnostics reports every edge left without a path.
+// diagnostics reports every edge left without a path, and every label
+// left without a piece to go on.
 func (g *engine) diagnostics() []graphmodel.Diagnostic {
 	var out []graphmodel.Diagnostic
 	for i, e := range g.edges {
+		me := g.m.Edges[i]
 		if e.path != nil {
+			if me.Label != "" && !slices.ContainsFunc(e.path, func(p piece) bool { return p.label }) {
+				name := g.m.Nodes[me.From].ID + "->" + g.m.Nodes[me.To].ID
+				out = append(out, graphmodel.Diagnostic{
+					Severity: graphmodel.Error,
+					Code:     "label-unplaced",
+					Subject:  graphmodel.Subject{Edge: name, Line: me.Line},
+					Message:  fmt.Sprintf("the label %q of edge %s has no straight piece of its line to go on", me.Label, name),
+					Fixes:    []string{"drop-edge-label:" + name},
+				})
+			}
 			continue
 		}
-		me := g.m.Edges[i]
 		why := g.run.failed[i]
 		if why == nil {
 			why = errExhausted

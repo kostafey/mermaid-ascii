@@ -411,7 +411,7 @@ func (c *checker) labels() {
 			for _, q := range labelPositions(t) {
 				taken[q] = name
 			}
-			if onEdge {
+			if onEdge || t.Text == "" { // an empty line covers nothing
 				inline++
 			}
 		}

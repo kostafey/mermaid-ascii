@@ -325,15 +325,25 @@ label cells (ALGORITHM.md §11.1). Where the text goes inside the cell
 
 Choice of the piece:
 
-1. candidates: pieces of the path that are straight (`E|W` or `N|S`), not
-   a crossing, not the first or last piece when the path has more than two
-   (those carry the start and the arrowhead);
+1. candidates: pieces of the path that are straight (`E|W` or `N|S`) and
+   not a crossing, the end pieces included: above a horizontal line the
+   label keeps a character clear of each end, and in a vertical one it
+   sits between the end's port and arrowhead, so neither is in the way
+   (without the ends, the common one-bend path between two diagonal
+   neighbours on the lattice would have no candidate);
 2. prefer a horizontal piece (a label beside a vertical line costs a whole
    column of width), then the one nearest the middle of the path, then the
    lower index;
-3. no candidate: re-route the edge once with the constraint "at least one
-   straight piece that is not a crossing" (A* with a state bit); still
-   none: `label-unplaced` (error, exit 4).
+3. no candidate: search again with A* for a path that has one (a bit in
+   the search state says whether the path has had a straight free piece);
+   still none: `label-unplaced` (error, exit 4), and the edge keeps its
+   first path.
+
+A labelled self-loop goes above or below its node only: its run between
+the legs is as long as the label, which goes over the run above a node and
+between the legs below it. Sizes: a horizontal label piece takes the label
+width + 2 and 2 × lines + 1 rows (the line on the middle row); a vertical
+one the label width and lines + 2 rows.
 
 A label is never drawn over a line or another label because its cells are
 reserved in the grid like any other piece, and sizing makes the cell big

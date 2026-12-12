@@ -17,18 +17,36 @@ package gridlayout
 // stop. An A* path is then straightened.
 func (g *engine) trace(e int) error {
 	ed := g.edges[e]
+	labelled := g.m.Edges[e].Label != ""
 	reserved := g.reservedPorts(e)
 	free := func(c Coord) bool { return !reserved[c] && !g.occupied(c) }
 	if ed.from == ed.to {
-		if p := g.loopPath(ed.from, free); p != nil {
+		if p := g.loopPath(ed.from, free, labelled); p != nil {
 			g.addPath(e, p)
 			return nil
 		}
-	} else if p := g.shortcut(ed.from, ed.to, free); p != nil {
+	} else if p := g.shortcut(ed.from, ed.to, free); p != nil && (!labelled || g.markLabel(p)) {
 		g.addPath(e, p)
 		return nil
 	}
+	path, err := g.searchPath(e, reserved, free, false)
+	if err != nil {
+		return err
+	}
+	if labelled && !g.markLabel(path) {
+		// No piece for the label: search again for a path with one. If
+		// there is none, the edge keeps its path and the label is reported.
+		if again, err := g.searchPath(e, reserved, free, true); err == nil && g.markLabel(again) {
+			path = again
+		}
+	}
+	g.addPath(e, path)
+	return nil
+}
 
+// searchPath finds a path for edge e by A* and straightens it.
+func (g *engine) searchPath(e int, reserved map[Coord]bool, free func(Coord) bool, straight bool) ([]piece, error) {
+	ed := g.edges[e]
 	lo, hi, _ := g.bounds()
 	use := func(c Coord) cellUse {
 		if reserved[c] {
@@ -36,7 +54,7 @@ func (g *engine) trace(e int) error {
 		}
 		return g.use(c)
 	}
-	a := &astar{use: use, min: lo, max: hi, cancel: g.cancel, loop: ed.from == ed.to}
+	a := &astar{use: use, min: lo, max: hi, cancel: g.cancel, loop: ed.from == ed.to, straight: straight}
 	for _, p := range g.nearPlaces(ed.from, g.nodes[ed.from].pos, 1, turnLeft(g.flow), true) {
 		a.starts = append(a.starts, astarStart{at: p.at, out: p.side})
 	}
@@ -45,12 +63,47 @@ func (g *engine) trace(e int) error {
 	}
 	found, err := a.run()
 	if err != nil {
-		return err
+		return nil, err
 	}
 	out, into := a.starts[found.start].out, a.stops[found.stop].into
 	cells := straighten(found.cells, out, into, free)
-	g.addPath(e, makePieces(cells, opposite(out), into))
-	return nil
+	return makePieces(cells, opposite(out), into), nil
+}
+
+// markLabel chooses the piece of path that carries the edge label and
+// marks it (DESIGN.md §3.8): a straight piece in a free cell, horizontal
+// first, then nearest the middle of the path, then the first. Graph::Easy
+// takes the first or last straight cell it meets and loses the label
+// when there is none (ALGORITHM.md §13 D10). It reports false when no
+// piece qualifies.
+func (g *engine) markLabel(path []piece) bool {
+	best := -1
+	key := func(i int) (int, int) {
+		vertical := 0
+		if path[i].sides == north|south {
+			vertical = 1
+		}
+		return vertical, abs(2*i - (len(path) - 1))
+	}
+	for i, p := range path {
+		if (p.sides != east|west && p.sides != north|south) || g.occupied(p.at) {
+			continue
+		}
+		if best < 0 {
+			best = i
+			continue
+		}
+		v, d := key(i)
+		bv, bd := key(best)
+		if v < bv || v == bv && d < bd {
+			best = i
+		}
+	}
+	if best < 0 {
+		return false
+	}
+	path[best].label = true
+	return true
 }
 
 // loopSides is the order _find_path_loop tries the sides of a node for a
@@ -70,14 +123,18 @@ func loopSides(flow Sides) [4]Sides {
 
 // loopPath is _find_path_loop: the first free cell beside n, sides in
 // the order of loopSides; the loop leaves the node and comes back on that
-// side, in one piece. nil when every side is taken.
-func (g *engine) loopPath(n int, free func(Coord) bool) []piece {
+// side, in one piece. A labelled loop goes above or below the node only,
+// where its top or bottom run takes the label. nil when no side is free.
+func (g *engine) loopPath(n int, free func(Coord) bool, labelled bool) []piece {
 	places := g.nearPlaces(n, g.nodes[n].pos, 1, east, true)
 	for _, side := range loopSides(g.flow) {
+		if labelled && (side == east || side == west) {
+			continue
+		}
 		for _, p := range places {
 			if p.side == side && free(p.at) {
 				back := opposite(side)
-				return []piece{{at: p.at, sides: back, start: back, end: back}}
+				return []piece{{at: p.at, sides: back, start: back, end: back, label: labelled}}
 			}
 		}
 	}

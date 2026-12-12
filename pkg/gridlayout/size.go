@@ -82,22 +82,46 @@ func isLoop(path []piece) bool {
 	return len(path) == 1 && path[0].start != 0 && path[0].start == path[0].end
 }
 
+// labelOf is the label lines of edge e if piece p carries them, and their
+// widest width.
+func (g *engine) labelOf(e int, p piece) ([]string, int) {
+	if !p.label {
+		return nil, 0
+	}
+	lines := graphmodel.EdgeLabelLines(g.m.Edges[e].Label)
+	w := 0
+	for _, l := range lines {
+		w = max(w, cells.Width(l))
+	}
+	return lines, w
+}
+
 // pieceSize is the smallest cell, in characters, that piece p of edge e
 // can be drawn in: a straight piece takes nothing along its run, a piece
 // at a node leaves the padding between the box and the next one, a loop
 // needs room for its three sides.
 func (g *engine) pieceSize(e int, p piece, o graphmodel.Options) (w, h int) {
+	lines, lw := g.labelOf(e, p)
 	if isLoop(g.edges[e].path) {
-		if p.start == north || p.start == south {
-			return 5, 2
+		span := max(lw, 1)
+		switch p.start {
+		case south: // above the node: the label over the loop
+			return span + 4, len(lines) + 2
+		case north: // below: the label between its legs
+			return span + 4, max(len(lines), 1) + 1
 		}
 		return 3, 5
 	}
+	if p.label && p.sides == east|west { // the label above the line
+		w, h = lw+2, 2*len(lines)+1
+	} else if p.label { // the label in the line
+		w, h = lw, len(lines)+2
+	}
 	if p.sides&(east|west) != 0 {
-		h = 1
+		h = max(h, 1)
 	}
 	if p.sides&(north|south) != 0 {
-		w = 1
+		w = max(w, 1)
 	}
 	ends := p.start | p.end
 	if ends&(east|west) != 0 {
@@ -208,7 +232,7 @@ func (g *engine) size(o graphmodel.Options) graphmodel.Placed {
 		}
 	}
 	for e := range g.edges {
-		p.Edges[e] = graphmodel.EdgeCells{Cells: g.edgeCells(e, cols, rows)}
+		p.Edges[e] = g.edgeCells(e, cols, rows)
 	}
 	return p
 }
@@ -276,17 +300,22 @@ func cellRect(c Coord, cols, rows *axis) (r graphmodel.Rect, cx, cy int) {
 // edgeCells draws edge e's path in characters: from the source border to
 // the target border through the middle of each cell, with a port where a
 // line leaves or meets a box without a head, an arrowhead beside the
-// border where it has one, and the crossings marked (DESIGN.md §2.4, §4).
-func (g *engine) edgeCells(e int, cols, rows *axis) []graphmodel.EdgeCell {
+// border where it has one, the crossings marked, and the label on its
+// piece: above a horizontal line, in a vertical one (DESIGN.md §2.4, §3.8,
+// §4).
+func (g *engine) edgeCells(e int, cols, rows *axis) graphmodel.EdgeCells {
 	path := g.edges[e].path
 	if len(path) == 0 {
-		return nil
+		return graphmodel.EdgeCells{}
 	}
-	var core []Coord             // the characters inside grid cells, source to target
-	crossing := map[Coord]bool{} // lookup only
+	var core []Coord               // the characters inside grid cells, source to target
+	crossing := map[Coord]bool{}   // lookup only
+	underLabel := map[Coord]bool{} // lookup only
+	var labels []graphmodel.TextAt
 	var srcBorder, dstBorder Coord
 	if isLoop(path) {
-		core, srcBorder, dstBorder = loopCells(path[0], cols, rows)
+		lines, lw := g.labelOf(e, path[0])
+		core, srcBorder, dstBorder, labels = loopCells(path[0], cols, rows, lines, lw)
 	} else {
 		for i, p := range path {
 			r, cx, cy := cellRect(p.at, cols, rows)
@@ -306,6 +335,21 @@ func (g *engine) edgeCells(e int, cols, rows *axis) []graphmodel.EdgeCell {
 			core = append(core, halfLine(r, cx, cy, out, false)...)
 			if cl := g.cells[p.at]; cl.pieces[1].edge >= 0 {
 				crossing[Coord{cx, cy}] = true
+			}
+			lines, _ := g.labelOf(e, p)
+			if p.sides == east|west { // above the line, the last line just over it
+				for k, l := range lines {
+					labels = append(labels, graphmodel.TextAt{
+						X: r.X + 1 + (r.W-2-cells.Width(l))/2, Y: cy - len(lines) + k, Text: l})
+				}
+			} else { // in the line, centred on it
+				top := cy - (len(lines)-1)/2
+				for k, l := range lines {
+					labels = append(labels, graphmodel.TextAt{X: r.X + (r.W-cells.Width(l))/2, Y: top + k, Text: l})
+					if l != "" {
+						underLabel[Coord{cx, top + k}] = true
+					}
+				}
 			}
 		}
 		first, last := core[0], core[len(core)-1]
@@ -339,6 +383,8 @@ func (g *engine) edgeCells(e int, cols, rows *axis) []graphmodel.EdgeCell {
 			add(c, graphmodel.Arrowhead, toward(c, dstBorder))
 		case crossing[c]:
 			add(c, graphmodel.Crossing, sides)
+		case underLabel[c]:
+			add(c, graphmodel.UnderLabel, sides)
 		case sides == east|west || sides == north|south:
 			add(c, graphmodel.Segment, sides)
 		default:
@@ -348,7 +394,7 @@ func (g *engine) edgeCells(e int, cols, rows *axis) []graphmodel.EdgeCell {
 	if me.Head == graphmodel.HeadNone {
 		add(dstBorder, graphmodel.Segment, toward(dstBorder, core[len(core)-1]))
 	}
-	return out
+	return graphmodel.EdgeCells{Cells: out, Label: labels}
 }
 
 // halfLine is the characters of cell r from its border on side s to the
@@ -381,31 +427,57 @@ func halfLine(r graphmodel.Rect, cx, cy int, s Sides, in bool) []Coord {
 }
 
 // loopCells draws a self-loop beside the node, against the node's border:
-// out from the border, round and back in two characters further along,
-// e.g. above a node:
+// out from the border, round and back in further along. Above or below
+// the node its run between the legs is as long as the label, which goes
+// over the run (above the node) or between the legs (below it); e.g.
+// above a node, without a label:
 //
 //	┌─┐
 //	│ ▼
 //	┴──
-func loopCells(p piece, cols, rows *axis) (core []Coord, src, dst Coord) {
+func loopCells(p piece, cols, rows *axis, lines []string, lw int) (core []Coord, src, dst Coord, labels []graphmodel.TextAt) {
 	r, cx, cy := cellRect(p.at, cols, rows)
+	span := max(lw, 1)
+	left := cx - (span+1)/2
+	right := left + span + 1
+	run := func(y int) []Coord {
+		var out []Coord
+		for x := left; x <= right; x++ {
+			out = append(out, Coord{x, y})
+		}
+		return out
+	}
+	text := func(y int) {
+		for k, l := range lines {
+			labels = append(labels, graphmodel.TextAt{X: left + 1 + (span-cells.Width(l))/2, Y: y + k, Text: l})
+		}
+	}
 	switch p.start { // the side facing the node
-	case south: // the loop is above the node
+	case south: // above the node
 		b := r.Y + r.H // the node's top border
-		return []Coord{{cx - 1, b - 1}, {cx - 1, b - 2}, {cx, b - 2}, {cx + 1, b - 2}, {cx + 1, b - 1}},
-			Coord{cx - 1, b}, Coord{cx + 1, b}
+		core = append(append([]Coord{{left, b - 1}}, run(b-2)...), Coord{right, b - 1})
+		text(b - 2 - len(lines))
+		return core, Coord{left, b}, Coord{right, b}, labels
 	case north: // below
-		b := r.Y - 1
-		return []Coord{{cx - 1, b + 1}, {cx - 1, b + 2}, {cx, b + 2}, {cx + 1, b + 2}, {cx + 1, b + 1}},
-			Coord{cx - 1, b}, Coord{cx + 1, b}
+		b := r.Y - 1 // the node's bottom border
+		legs := max(len(lines), 1)
+		for y := b + 1; y <= b+legs; y++ {
+			core = append(core, Coord{left, y})
+		}
+		core = append(core, run(b+legs+1)...)
+		for y := b + legs; y > b; y-- {
+			core = append(core, Coord{right, y})
+		}
+		text(b + 1)
+		return core, Coord{left, b}, Coord{right, b}, labels
 	case west: // right of the node
 		b := r.X - 1
 		return []Coord{{b + 1, cy - 1}, {b + 2, cy - 1}, {b + 2, cy}, {b + 2, cy + 1}, {b + 1, cy + 1}},
-			Coord{b, cy - 1}, Coord{b, cy + 1}
+			Coord{b, cy - 1}, Coord{b, cy + 1}, nil
 	default: // left of the node
 		b := r.X + r.W
 		return []Coord{{b - 1, cy - 1}, {b - 2, cy - 1}, {b - 2, cy}, {b - 2, cy + 1}, {b - 1, cy + 1}},
-			Coord{b, cy - 1}, Coord{b, cy + 1}
+			Coord{b, cy - 1}, Coord{b, cy + 1}, nil
 	}
 }
 
@@ -415,8 +487,9 @@ type Easy struct{}
 var _ graphmodel.Layout = Easy{}
 
 // Place lays m out and returns the placement in characters with the
-// diagnostics: an edge that cannot be routed is reported, never dropped
-// silently, and has no cells in the placement.
+// diagnostics: an edge that cannot be routed or a label that cannot be
+// placed is reported, never dropped silently. An unrouted edge has no
+// cells in the placement.
 func (Easy) Place(m graphmodel.Model, o graphmodel.Options) (graphmodel.Placed, []graphmodel.Diagnostic) {
 	g := newEngine(m)
 	g.layoutGrid()

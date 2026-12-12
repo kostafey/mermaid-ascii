@@ -32,6 +32,9 @@ func randomModel(rng *rand.Rand, n int, acyclic bool) graphmodel.Model {
 		if rng.Intn(5) == 0 {
 			e.Tail = graphmodel.HeadArrow
 		}
+		if rng.Intn(3) == 0 {
+			e.Label = []string{"yes", "no", "ошибка", "重试", "two<br>lines", "a much longer label"}[rng.Intn(6)]
+		}
 		m.Edges = append(m.Edges, e)
 	}
 	return m
@@ -39,31 +42,35 @@ func randomModel(rng *rand.Rand, n int, acyclic bool) graphmodel.Model {
 
 // check lays m out, draws it both ways and runs the checker; problems with
 // an edge the layout reported as unroutable are expected.
-func check(t *testing.T, m graphmodel.Model) (string, int) {
+func check(t *testing.T, m graphmodel.Model) (text string, unroutedEdges, unplacedLabels int) {
 	t.Helper()
 	p, diags := gridlayout.Easy{}.Place(m, options)
-	unroutable := map[string]bool{}
+	unroutable, unlabelled := map[string]bool{}, map[string]bool{}
 	for _, d := range diags {
-		if d.Code != "edge-unroutable" {
+		switch d.Code {
+		case "edge-unroutable":
+			unroutable[d.Subject.Edge] = true
+		case "label-unplaced":
+			unlabelled[d.Subject.Edge] = true
+		default:
 			t.Errorf("unexpected diagnostic %v", d)
 		}
-		unroutable[d.Subject.Edge] = true
 	}
-	var text string
 	for _, ascii := range []bool{false, true} {
 		text = gridlayout.Draw(m, p, ascii)
 		for _, pr := range verify.Check(m, p, text) {
-			if pr.Property == verify.Paths && unroutable[pr.Subject] {
+			if pr.Property == verify.Paths && unroutable[pr.Subject] ||
+				pr.Property == verify.Labels && (unroutable[pr.Subject] || unlabelled[pr.Subject]) {
 				continue
 			}
 			t.Errorf("ascii=%v: %s\n%s", ascii, pr, text)
-			return text, len(diags)
+			return text, len(unroutable), len(unlabelled)
 		}
 	}
 	if again, _ := (gridlayout.Easy{}).Place(m, options); gridlayout.Draw(m, again, false) != gridlayout.Draw(m, p, false) {
 		t.Errorf("two runs differ")
 	}
-	return text, len(diags)
+	return text, len(unroutable), len(unlabelled)
 }
 
 func TestEasySmall(t *testing.T) {
@@ -101,22 +108,28 @@ func TestEasySmall(t *testing.T) {
 // nodes, fixed seeds, 500 of each (task §6, corpus 4), and runs the
 // checker on every drawing.
 func TestRandom(t *testing.T) {
-	total, unrouted := 0, 0
+	total, unrouted, labels, unlabelled := 0, 0, 0, 0
 	for _, acyclic := range []bool{true, false} {
 		rng := rand.New(rand.NewSource(map[bool]int64{true: 1, false: 2}[acyclic]))
 		for i := 0; i < 500; i++ {
 			m := randomModel(rng, 3+rng.Intn(23), acyclic)
 			m.Direction = graphmodel.Direction(rng.Intn(4))
-			_, u := check(t, m)
+			_, u, l := check(t, m)
 			if t.Failed() {
 				t.Fatalf("graph %d (acyclic %v): %+v", i, acyclic, m.Edges)
 			}
 			total += len(m.Edges)
 			unrouted += u
+			unlabelled += l
+			for _, e := range m.Edges {
+				if e.Label != "" {
+					labels++
+				}
+			}
 		}
 	}
-	t.Logf("%d of %d edges unrouted", unrouted, total)
-	if unrouted*100 > total {
-		t.Errorf("%d of %d edges unrouted", unrouted, total)
+	t.Logf("%d of %d edges unrouted, %d of %d labels unplaced", unrouted, total, unlabelled, labels)
+	if unrouted*100 > total || unlabelled*100 > labels {
+		t.Errorf("%d of %d edges unrouted, %d of %d labels unplaced", unrouted, total, unlabelled, labels)
 	}
 }
