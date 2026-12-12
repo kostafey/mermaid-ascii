@@ -86,6 +86,13 @@ func (g *engine) revert(to int) {
 	g.log = g.log[:to]
 }
 
+// reserve blocks cell c for nodes and edges alike, for good: a cell taken
+// by something other than the layout's own nodes and edges.
+func (g *engine) reserve(c Coord) {
+	g.cells[c] = cell{node: -1, pieces: [2]pieceRef{noPiece, noPiece}}
+	g.reserved = append(g.reserved, c)
+}
+
 // occupied reports whether anything is at c.
 func (g *engine) occupied(c Coord) bool {
 	_, ok := g.cells[c]
@@ -147,9 +154,11 @@ func (g *engine) addPath(e int, path []piece) {
 	g.setPath(e, path)
 }
 
-// bounds is the box around every placed node and routed piece, grown by
-// one cell on each side: the A* search box. Graph::Easy only ever grows
-// its box (ALGORITHM.md §13 D15); this one follows the current state.
+// bounds is the box around every placed node, routed piece and reserved
+// cell, grown by
+// one cell on each side: the A* search box, as Graph::Easy's covers every
+// occupied cell. Graph::Easy only ever grows its box (ALGORITHM.md §13
+// D15); this one follows the current state.
 func (g *engine) bounds() (lo, hi Coord, ok bool) {
 	add := func(c Coord) {
 		if !ok {
@@ -169,6 +178,9 @@ func (g *engine) bounds() (lo, hi Coord, ok bool) {
 		for _, p := range e.path {
 			add(p.at)
 		}
+	}
+	for _, c := range g.reserved {
+		add(c)
 	}
 	return Coord{lo.X - 1, lo.Y - 1}, Coord{hi.X + 1, hi.Y + 1}, ok
 }

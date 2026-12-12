@@ -274,7 +274,11 @@ then A*. Kept: the cost model (step 1, bend +6, crossing +30), the
 heuristic (Manhattan +1 for a bend), the neighbour order (right, down,
 left, up), crossing only straight through a plain straight piece, the
 search box of the occupied area plus one cell, straightening (§8 of
-ALGORITHM.md, rewritten on an explicit step list, D8–D9).
+ALGORITHM.md, rewritten on an explicit step list, D8–D9). With the
+cheapest-path A* below, straightening finds nothing on an A* path (the
+straightened path would have been cheaper); it is kept for fidelity and
+as a guard. The shortcuts and the self-loop table use only free cells
+outside the reserved ports.
 
 Changed: D6, D7 (cost bookkeeping) and D11 (an exhausted search is a
 failure, not an empty success). **D5, decided (§13 Q3):** proper A*

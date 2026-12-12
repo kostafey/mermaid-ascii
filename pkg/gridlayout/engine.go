@@ -23,10 +23,11 @@ type engine struct {
 	root     int   // the node the first chain starts at, -1 before chains
 	flow     Sides // the direction of the graph: south for TB, east for LR...
 
-	cells map[Coord]cell // lookup only
-	log   []undo
-	queue []action
-	run   runState
+	cells    map[Coord]cell // lookup only
+	reserved []Coord        // cells taken for good (reserve)
+	log      []undo
+	queue    []action
+	run      runState
 	// cancel, when set, is asked during long searches whether to stop
 	// (the deadline, DESIGN.md §8).
 	cancel func() bool

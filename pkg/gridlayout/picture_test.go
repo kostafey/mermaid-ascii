@@ -9,8 +9,8 @@ import (
 )
 
 // picture draws the grid for tests: a node's cells as the first letter of
-// its ID, pieces with their line glyph, a crossing as ┼, a reserved cell
-// as #, a free cell as a dot.
+// its ID, pieces with their line glyph, a crossing as ┼, a self-loop as
+// @, a reserved cell as #, a free cell as a dot.
 func (g *engine) picture() string {
 	lo, hi, ok := g.bounds()
 	if !ok {
@@ -34,7 +34,11 @@ func (g *engine) picture() string {
 				b.WriteString("┼")
 			default:
 				p := g.edges[cl.pieces[0].edge].path[cl.pieces[0].piece]
-				b.WriteString(lineGlyph(p.sides, graphmodel.Solid, false))
+				if p.start != 0 && p.start == p.end && len(g.edges[cl.pieces[0].edge].path) == 1 {
+					b.WriteByte('@') // a self-loop
+				} else {
+					b.WriteString(lineGlyph(p.sides, graphmodel.Solid, false))
+				}
 			}
 		}
 	}

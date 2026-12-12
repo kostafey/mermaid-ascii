@@ -6,16 +6,30 @@
 package gridlayout
 
 // trace routes edge e between its placed ends and records the path; it
-// returns the search error when there is none.
+// returns the search error when there is none (_find_path).
 //
-// Starts are the cells beside the source, sides in the order of the flow
-// turned 90 degrees counter-clockwise (_shift(-90)); stops the cells beside
-// the target in flow order. A self-loop leaves its start cell before it
-// may stop, so it comes back on another side.
+// A self-loop takes one cell beside its node when one is free (the loop
+// table). Between two one-cell nodes a straight line, or one with a single
+// bend, through free cells is taken as it is. Otherwise A* runs: starts
+// are the cells beside the source, sides in the order of the flow turned
+// 90 degrees counter-clockwise (_shift(-90)), stops the cells beside the
+// target in flow order; a self-loop leaves its start cell before it may
+// stop. An A* path is then straightened.
 func (g *engine) trace(e int) error {
 	ed := g.edges[e]
-	lo, hi, _ := g.bounds()
 	reserved := g.reservedPorts(e)
+	free := func(c Coord) bool { return !reserved[c] && !g.occupied(c) }
+	if ed.from == ed.to {
+		if p := g.loopPath(ed.from, free); p != nil {
+			g.addPath(e, p)
+			return nil
+		}
+	} else if p := g.shortcut(ed.from, ed.to, free); p != nil {
+		g.addPath(e, p)
+		return nil
+	}
+
+	lo, hi, _ := g.bounds()
 	use := func(c Coord) cellUse {
 		if reserved[c] {
 			return cellBlocked
@@ -33,32 +47,187 @@ func (g *engine) trace(e int) error {
 	if err != nil {
 		return err
 	}
-	g.addPath(e, a.pieces(found))
+	out, into := a.starts[found.start].out, a.stops[found.stop].into
+	cells := straighten(found.cells, out, into, free)
+	g.addPath(e, makePieces(cells, opposite(out), into))
 	return nil
 }
 
-// pieces turns a found path into pieces: each connects the cells before
-// and after it, and the ends connect to their nodes.
-func (a *astar) pieces(p astarPath) []piece {
-	out := make([]piece, len(p.cells))
-	last := len(p.cells) - 1
-	for i, c := range p.cells {
+// loopSides is the order _find_path_loop tries the sides of a node for a
+// self-loop, by flow.
+func loopSides(flow Sides) [4]Sides {
+	switch flow {
+	case west:
+		return [4]Sides{south, north, east, west}
+	case north:
+		return [4]Sides{west, east, south, north}
+	case south:
+		return [4]Sides{east, west, north, south}
+	default:
+		return [4]Sides{north, south, west, east}
+	}
+}
+
+// loopPath is _find_path_loop: the first free cell beside n, sides in
+// the order of loopSides; the loop leaves the node and comes back on that
+// side, in one piece. nil when every side is taken.
+func (g *engine) loopPath(n int, free func(Coord) bool) []piece {
+	places := g.nearPlaces(n, g.nodes[n].pos, 1, east, true)
+	for _, side := range loopSides(g.flow) {
+		for _, p := range places {
+			if p.side == side && free(p.at) {
+				back := opposite(side)
+				return []piece{{at: p.at, sides: back, start: back, end: back}}
+			}
+		}
+	}
+	return nil
+}
+
+// shortcut is the straight and one-bend part of _find_path, for two
+// one-cell nodes: a straight line when they share a row or column, else
+// horizontal then vertical, else vertical then horizontal. Every cell must
+// be free: a shortcut never crosses. nil when none fits.
+func (g *engine) shortcut(src, dst int, free func(Coord) bool) []piece {
+	s, d := g.nodes[src], g.nodes[dst]
+	if s.cx != 1 || s.cy != 1 || d.cx != 1 || d.cy != 1 {
+		return nil
+	}
+	from, to := s.pos, d.pos
+	dx, dy := sign(to.X-from.X), sign(to.Y-from.Y)
+	var tries [][]Coord
+	if dx == 0 || dy == 0 {
+		tries = append(tries, line(from, to, dx, dy))
+	} else {
+		bend := Coord{to.X, from.Y}
+		tries = append(tries,
+			append(line(from, bend, dx, 0), append([]Coord{bend}, line(bend, to, 0, dy)...)...))
+		bend = Coord{from.X, to.Y}
+		tries = append(tries,
+			append(line(from, bend, 0, dy), append([]Coord{bend}, line(bend, to, dx, 0)...)...))
+	}
+	for _, cells := range tries {
+		ok := len(cells) > 0
+		for _, c := range cells {
+			ok = ok && free(c)
+		}
+		if ok {
+			return makePieces(cells, toward(cells[0], from), toward(cells[len(cells)-1], to))
+		}
+	}
+	return nil
+}
+
+// line is the cells strictly between a and b, which share a row or
+// column, stepping by dx, dy.
+func line(a, b Coord, dx, dy int) []Coord {
+	var out []Coord
+	for c := (Coord{a.X + dx, a.Y + dy}); c != b; c = (Coord{c.X + dx, c.Y + dy}) {
+		out = append(out, c)
+	}
+	return out
+}
+
+func sign(v int) int {
+	switch {
+	case v > 0:
+		return 1
+	case v < 0:
+		return -1
+	}
+	return 0
+}
+
+// makePieces turns the cells of a path into pieces: each connects the
+// cells before and after it; the first also the source side, the last the
+// target side.
+func makePieces(cells []Coord, start, end Sides) []piece {
+	out := make([]piece, len(cells))
+	last := len(cells) - 1
+	for i, c := range cells {
 		pc := piece{at: c}
 		if i == 0 {
-			pc.start = opposite(a.starts[p.start].out)
-			pc.sides |= pc.start
+			pc.start = start
+			pc.sides |= start
 		} else {
-			pc.sides |= toward(c, p.cells[i-1])
+			pc.sides |= toward(c, cells[i-1])
 		}
 		if i == last {
-			pc.end = a.stops[p.stop].into
-			pc.sides |= pc.end
+			pc.end = end
+			pc.sides |= end
 		} else {
-			pc.sides |= toward(c, p.cells[i+1])
+			pc.sides |= toward(c, cells[i+1])
 		}
 		out[i] = pc
 	}
 	return out
+}
+
+// straighten is _straighten_path, rewritten on the list of steps (§13 D8,
+// D9): where three bends in a row make a step (in, turn, back, turn
+// again), the middle part is replaced by one corner on the line the path
+// came in on, if every new cell is free and off the rest of the path. It
+// repeats until no step is left. out is the direction the path leaves
+// the source in, into the one it enters the target in.
+//
+// A* with its cost for bends finds no such step it could have avoided
+// through free cells, since the straightened path is cheaper; this
+// matters only for paths found otherwise.
+func straighten(cells []Coord, out, into Sides, free func(Coord) bool) []Coord {
+	for {
+		n := len(cells)
+		dir := make([]Sides, n+1) // dir[i]: entering cell i; dir[n]: into the target
+		dir[0], dir[n] = out, into
+		for i := 1; i < n; i++ {
+			dir[i] = toward(cells[i-1], cells[i])
+		}
+		var bends []int
+		for i := 0; i < n; i++ {
+			if dir[i] != dir[i+1] {
+				bends = append(bends, i)
+			}
+		}
+		changed := false
+		for k := 0; k+2 < len(bends) && !changed; k++ {
+			ia, ib, ic := bends[k], bends[k+1], bends[k+2]
+			in, ab := dir[ia], dir[ia+1]
+			if dir[ib+1] != in || dir[ic+1] != ab {
+				continue
+			}
+			a, c := cells[ia], cells[ic]
+			corner := Coord{a.X, c.Y}
+			if in == east || in == west {
+				corner = Coord{c.X, a.Y}
+			}
+			var repl []Coord
+			for p := a.step(in); ; p = p.step(in) {
+				repl = append(repl, p)
+				if p == corner {
+					break
+				}
+			}
+			for p := corner.step(ab); p != c; p = p.step(ab) {
+				repl = append(repl, p)
+			}
+			kept := map[Coord]bool{} // lookup only
+			for i, p := range cells {
+				if i <= ia || i >= ic {
+					kept[p] = true
+				}
+			}
+			ok := true
+			for _, p := range repl {
+				ok = ok && free(p) && !kept[p]
+			}
+			if ok {
+				cells = append(append(append([]Coord{}, cells[:ia+1]...), repl...), cells[ic:]...)
+				changed = true
+			}
+		}
+		if !changed {
+			return cells
+		}
+	}
 }
 
 // reservedPorts are the free cells beside a placed node other than e's

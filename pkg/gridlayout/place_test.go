@@ -145,9 +145,9 @@ A┐
 B│
 ││
 C┘`},
-		{"self-loop", graphmodel.LR, []string{"A>A", "A>B"}, `
-┌┐..
-└A─B`},
+		{"self-loop above, the first side in a left-right flow", graphmodel.LR, []string{"A>A", "A>B"}, `
+@..
+A─B`},
 		{"bottom to top", graphmodel.BT, []string{"A>B", "B>C", "A>C"}, `
 ┌C
 ││
@@ -176,15 +176,15 @@ D─AAA─E
 	}
 }
 
-// TestBacktrack walls the cell between A and B, where B goes first: the
-// edge cannot route, so B moves to its next candidate.
+// TestBacktrack walls in the cell where B goes first: the edge cannot
+// end there, so B moves to its next candidate.
 func TestBacktrack(t *testing.T) {
 	setup := func() *engine {
 		m := testModel("A>B")
 		m.Direction = graphmodel.LR
 		g := newEngine(m)
-		for y := -1; y <= 1; y++ {
-			g.cells[Coord{1, y}] = cell{node: -1, pieces: [2]pieceRef{noPiece, noPiece}}
+		for _, c := range []Coord{{1, 0}, {3, 0}, {2, -1}, {2, 1}} {
+			g.reserve(c)
 		}
 		return g
 	}
@@ -245,10 +245,8 @@ func TestLayoutInvariants(t *testing.T) {
 			t.Fatalf("graph %d %v: two runs differ:\n%s\n\n%s", i, edges, g.picture(), again.picture())
 		}
 	}
-	// Most failures are a second self-loop at a node, until self-loops
-	// take one cell (step 5).
 	t.Logf("%d of %d edges unrouted", unrouted, total)
-	if unrouted*100 > 3*total {
+	if unrouted*100 > total {
 		t.Errorf("%d of %d edges unrouted", unrouted, total)
 	}
 }
