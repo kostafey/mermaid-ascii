@@ -1,3 +1,5 @@
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+
 # The Graph::Easy 0.76 layout
 
 How Graph::Easy lays out a graph, written from the 0.76 sources

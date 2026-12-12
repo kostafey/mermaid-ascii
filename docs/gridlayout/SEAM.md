@@ -1,3 +1,5 @@
+<!-- SPDX-License-Identifier: MIT -->
+
 # The seam: a layout interface for `pkg/graph`
 
 Status: reviewed in step 2, implemented in step 3. Code references in §1

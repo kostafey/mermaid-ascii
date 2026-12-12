@@ -1,3 +1,5 @@
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+
 # The `easy` layout: Go design
 
 Status: reviewed; the user accepted every proposal of §13 on 2026-12-11. [ALGORITHM.md](ALGORITHM.md)
@@ -39,6 +41,13 @@ Inside `pkg/gridlayout`, one file per phase of ALGORITHM.md:
 | `group.go` | group blocks | replaces §10 |
 | `size.go` | grid cells to character cells → `Placed` | §11.1 |
 | `draw.go` | `Placed` → text | §11.2 |
+
+Licence (NOTICE): every file added from the licence commit on starts with
+`// SPDX-License-Identifier: GPL-2.0-or-later`; the seam's files keep
+`MIT`. A file translated from Graph::Easy says in its first comment which
+Perl modules and subs it comes from, e.g. `// Translated from Graph::Easy
+0.76, Layout/Scout.pm: _astar, _astar_distance.` Changes to upstream's
+files stay MIT, and no ported code goes into them.
 
 ## 2. Data model
 

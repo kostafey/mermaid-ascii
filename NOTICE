@@ -1,0 +1,52 @@
+mermaid-ascii, gridlayout fork
+==============================
+
+This is a fork of mermaid-ascii by Alexander Grooff,
+https://github.com/AlexanderGrooff/mermaid-ascii, which is under the MIT
+License. The fork adds a second graph layout translated from Graph::Easy,
+which is under the GPL, so the fork as a whole is distributed under the
+GNU General Public License, version 2 or (at your option) any later
+version: see LICENSE.
+
+
+Which licence covers which file
+-------------------------------
+
+- A file with an SPDX-License-Identifier line is under the licence that
+  line names.
+- The files that came from upstream carry no such line and remain under
+  the MIT License, whose notice is in LICENSE-MIT. Changes made to them in
+  this fork are under the MIT License too, so that each file stays under
+  one licence.
+- docs/gridlayout/baseline-tests.txt is test output compared byte for
+  byte and carries no such line; it is under GPL-2.0-or-later.
+
+The MIT-licensed files can still be used on their own under the MIT
+License. A program built from them together with the GPL-licensed files is
+under the GPL.
+
+
+Graph::Easy
+-----------
+
+The layout in pkg/gridlayout/ is a translation into Go of the layout of
+Graph::Easy 0.76, mainly lib/Graph/Easy/Layout.pm, lib/Graph/Easy/Layout/
+and lib/Graph/Easy/Edge/Cell.pm. Each translated file names the Perl
+modules it comes from. Test data taken from Graph::Easy's t/ directory says
+so where it is kept and stays under Graph::Easy's licence.
+
+    Graph::Easy 0.76, released 2016-06-06
+    https://metacpan.org/release/SHLOMIF/Graph-Easy-0.76
+    Copyright (C) 2004 - 2008 by Tels, http://bloodgate.com/
+    (author of releases up to 0.64)
+    Releases 0.65 to 0.76 by Shlomi Fish
+
+Graph::Easy states its licence in lib/Graph/Easy.pm:
+
+    This library is free software; you can redistribute it and/or modify
+    it under the terms of the GPL 2.0 or a later version.
+
+Its README words this as "under the same terms of the GPL version 2", and
+its META.json declares gpl_1. This fork follows the statement in
+lib/Graph/Easy.pm, the module's own LICENSE section, which allows version 2
+or any later version.

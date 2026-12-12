@@ -1,3 +1,5 @@
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+
 # Baseline before the grid layout work
 
 Recorded 2026-12-11 on branch `gridlayout`, created from fork `master` at
