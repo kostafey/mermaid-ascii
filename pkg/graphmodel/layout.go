@@ -92,11 +92,14 @@ type EdgeCell struct {
 type CellKind uint8
 
 const (
-	Segment   CellKind = iota // straight piece
+	Segment   CellKind = iota // straight piece; with one side, the end of the line on a box border
 	Corner                    // a bend
 	Crossing                  // two edges crossing at right angles
 	Joint                     // edges meeting and continuing as one
 	Arrowhead                 // the end at a node
+	// UnderLabel is a position of a straight piece that the edge's own
+	// label text covers: the line runs through the label there.
+	UnderLabel
 )
 
 // Sides is a set of directions.

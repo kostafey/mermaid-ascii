@@ -7,6 +7,11 @@
 // parser created them, and every other record refers to them by index.
 package graphmodel
 
+import (
+	"regexp"
+	"strings"
+)
+
 // Direction is the flow direction as written in the source.
 type Direction uint8
 
@@ -76,7 +81,7 @@ type Node struct {
 // Edge connects two nodes, by index into Model.Nodes.
 type Edge struct {
 	From, To int
-	Label    string // source text; splitting it into lines is the layout's job
+	Label    string // source text; EdgeLabelLines splits it for layouts that break lines
 	Stroke   Stroke
 	Head     Head // at To
 	Tail     Head // at From: HeadNone unless the edge is bidirectional
@@ -92,4 +97,16 @@ type Group struct {
 	Members []int
 	Parent  int // index into Model.Groups, -1 at top level; a parent precedes its children
 	Line    int // 1-based source line of the subgraph statement
+}
+
+var labelBreak = regexp.MustCompile(`(?i)<br\s*/?>`)
+
+// EdgeLabelLines splits an edge label into display lines at "\n" and at
+// Mermaid's <br> tags, the breaks node labels already have. It returns nil
+// for an empty label.
+func EdgeLabelLines(label string) []string {
+	if label == "" {
+		return nil
+	}
+	return strings.Split(labelBreak.ReplaceAllString(label, "\n"), "\n")
 }

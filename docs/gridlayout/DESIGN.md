@@ -152,13 +152,13 @@ type EdgeCells struct {
 
 type EdgeCell struct {
     X, Y  int
-    Kind  CellKind                      // Segment, Corner, Crossing, Joint, Arrowhead
+    Kind  CellKind                      // Segment, Corner, Crossing, Joint, Arrowhead, UnderLabel
     Sides Sides                         // directions the line continues; for an arrowhead, the side it points to
 }
 
 type GroupBox struct {
     Rect  Rect
-    Label TextAt                        // on the top border
+    Label TextAt                        // on the top border, a blank either side
 }
 
 type TextAt struct{ X, Y int; Text string }   // X, Y of the first column; width by go-runewidth
@@ -166,7 +166,10 @@ type TextAt struct{ X, Y int; Text string }   // X, Y of the first column; width
 
 A character position appears in at most one `EdgeCell` per edge; two edges
 share a position only as a `Crossing` (perpendicular straight segments) or
-a `Joint`. These are the facts the checker verifies (task §6).
+a `Joint`. A `Segment` with one side is the end of a line on a box border;
+an `UnderLabel` cell is a straight position covered by the edge's own label
+text (a label inside a vertical line, §3.8). These are the facts the
+checker verifies (task §6).
 
 ## 3. The engine, phase by phase
 
@@ -355,10 +358,15 @@ lines, crossings, arrowheads, boxes, labels. Glyphs come from the
 |---|---|---|
 | solid | `─ │ ┌ ┐ └ ┘ ┼ ├ ┤ ┬ ┴` | `- | + + + + + + + + +` |
 | dotted (`-.->`, DOT dashed/dotted) | `┄ ┆` | `. :` |
-| thick (`==>`, DOT bold) | `━ ┃ ┏ ┓ ┗ ┛ ╋` | `= H + + + + +` |
+| thick (`==>`, DOT bold) | `━ ┃ ┏ ┓ ┗ ┛ ╋` | `= I + + + + +` |
 
-Arrowheads: `▶ ◀ ▲ ▼` / `> < ^ v`; Mermaid's `--o` and `--x` heads use the
-glyphs classic uses (`●`, `✕`). The glyph tables are copied from
+Arrowheads: `► ◄ ▲ ▼` / `> < ^ v`; Mermaid's `--o` and `--x` heads use the
+glyphs classic uses (`●`, `✕` / `o`, `x`). A crossing of a thick and a
+light line is `┿` or `╂`. Dotted lines in ASCII are `.` and `:` on every
+position, where classic leaves every other position of a horizontal one
+blank: a blank would break the line for the checker. Group frames are
+light, with the label on the top border and a blank either side of it.
+The glyph tables are copied from
 `pkg/graph` (`arrow.go`, `draw.go`) so both layouts look alike; no drawing
 *code* is shared (SEAM.md §3).
 
