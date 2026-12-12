@@ -1,0 +1,12 @@
+Each NAME.mmd is Graph::Easy 0.76's t/in/NAME.txt converted to Mermaid,
+and stays under Graph::Easy's licence (GPL 2.0 or later; see NOTICE). The
+files are written by
+
+    GRAPH_EASY=/path/to/Graph-Easy-0.76 \
+      scripts/graph-easy-to-mermaid.pl pkg/gridlayout/testdata/graph-easy \
+      /path/to/Graph-Easy-0.76/t/in/*.txt
+
+which reads each graph with Graph::Easy itself, and lists the files it
+cannot convert, with the reason, in skipped.txt. NAME.golden is the easy
+layout's drawing of NAME.mmd, a regression guard only: UPDATE_GOLDEN=1 go
+test ./pkg/gridlayout -run TestGraphEasyCorpus rewrites it.

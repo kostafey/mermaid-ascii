@@ -725,6 +725,15 @@ runs for the easy layout.
 - Determinism: the no-map-range test (§2.1), and every corpus graph laid
   out twice in one test with byte comparison; the 20-run check of task §8
   is a script.
+- Corpus 1 (task §6): Graph::Easy's `t/in/*.txt` converted to Mermaid by
+  `scripts/graph-easy-to-mermaid.pl`, which reads each graph with
+  Graph::Easy itself, into `pkg/gridlayout/testdata/graph-easy/`: 128
+  graphs, 21 left out with the reason in `skipped.txt` (multi-celled
+  nodes `[ A | B ]`, graphs without nodes). Every one passes the checker;
+  2 of 438 edges stay unrouted, both on a node with three or four
+  labelled self-loops, and the test pins them by name. `t/in/dot` is
+  read as DOT in `pkg/dot` (§9.2). Golden files (`NAME.golden`, Unicode)
+  are a regression guard only; `UPDATE_GOLDEN=1` rewrites them.
 
 ## 13. Decisions
 

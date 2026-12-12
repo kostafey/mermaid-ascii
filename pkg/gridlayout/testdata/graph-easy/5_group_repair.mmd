@@ -1,0 +1,15 @@
+%% Converted from Graph::Easy 0.76 t/in/5_group_repair.txt by scripts/graph-easy-to-mermaid.pl
+%% dropped: flow
+graph LR
+    subgraph g0["DMZ:"]
+        Backend
+        Database
+        Proxy
+        Server
+    end
+    Check
+    Proxy --> Check
+    Proxy --> Database
+    Proxy --> Server
+    Check --> Backend
+    Database --> Backend

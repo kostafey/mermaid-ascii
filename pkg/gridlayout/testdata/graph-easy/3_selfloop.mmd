@@ -1,0 +1,8 @@
+%% Converted from Graph::Easy 0.76 t/in/3_selfloop.txt by scripts/graph-easy-to-mermaid.pl
+graph LR
+    Start
+    Main
+    n0["End"]
+    Start --> Main
+    Main -->|Until not done| Main
+    Main --> n0

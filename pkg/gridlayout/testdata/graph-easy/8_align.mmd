@@ -1,0 +1,18 @@
+%% Converted from Graph::Easy 0.76 t/in/8_align.txt by scripts/graph-easy-to-mermaid.pl
+%% dropped: align, bordercolor, borderstyle, borderwidth, edge align, graph fontsize, graph label, node.left align, node.left fontsize
+graph LR
+    subgraph g0["Nodes:"]
+        n0["Right<br>Aligned"]
+        n1["Left<br>aligned"]
+    end
+    n2["Center<br> aligned text"]
+    Rightmost
+    B
+    n3["Left<br> align<br> no border"]
+    n4["center<br> align<br> no border"]
+    A
+    n0 -->|label<br> text| n1
+    n2 -->|aligned<br> left| Rightmost
+    B --> n3
+    n3 --> n4
+    n4 --> A

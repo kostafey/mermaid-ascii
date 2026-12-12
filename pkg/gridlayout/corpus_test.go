@@ -12,6 +12,7 @@ import (
 	"github.com/AlexanderGrooff/mermaid-ascii/pkg/diagram/testutil"
 	"github.com/AlexanderGrooff/mermaid-ascii/pkg/graph"
 	"github.com/AlexanderGrooff/mermaid-ascii/pkg/graphmodel"
+	"github.com/AlexanderGrooff/mermaid-ascii/pkg/gridlayout"
 )
 
 // TestUpstreamFixtures lays out every graph fixture of pkg/graph with the
@@ -98,4 +99,78 @@ func TestRandomGroups(t *testing.T) {
 	if unrouted*100 > 6*total {
 		t.Errorf("%d of %d edges unrouted", unrouted, total)
 	}
+}
+
+// graphEasyLoss is how many edges of a corpus graph stay unrouted, and why.
+var graphEasyLoss = map[string]struct {
+	edges int
+	why   string
+}{
+	"1_selfloop_2": {1, "four labelled self-loops on one node: the fourth finds no way"},
+	"2_selfloop":   {1, "three labelled self-loops on one node: the third finds no way"},
+}
+
+// TestGraphEasyCorpus lays out Graph::Easy's own test graphs, t/in/*.txt,
+// converted to Mermaid by scripts/graph-easy-to-mermaid.pl (task §6,
+// corpus 1), and runs the checker on each. The drawing is compared with
+// NAME.golden, a regression guard only, which UPDATE_GOLDEN=1 rewrites.
+// Files the converter left out are listed in skipped.txt with the reason.
+func TestGraphEasyCorpus(t *testing.T) {
+	dir := filepath.Join("testdata", "graph-easy")
+	skipped, err := os.ReadFile(filepath.Join(dir, "skipped.txt"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, line := range strings.Split(strings.TrimSpace(string(skipped)), "\n") {
+		name, why, _ := strings.Cut(line, "\t")
+		t.Run(name, func(t *testing.T) { t.Skip(why) })
+	}
+	files, err := filepath.Glob(filepath.Join(dir, "*.mmd"))
+	if err != nil || len(files) == 0 {
+		t.Fatalf("no corpus files: %v", err)
+	}
+	update := os.Getenv("UPDATE_GOLDEN") != ""
+	edges, lost := 0, 0
+	for _, path := range files {
+		name := strings.TrimSuffix(filepath.Base(path), ".mmd")
+		t.Run(name, func(t *testing.T) {
+			src, err := os.ReadFile(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			p, err := graph.Parse(string(src), "cli")
+			if err != nil {
+				t.Fatal(err)
+			}
+			m := p.Model()
+			_, unrouted, unlabelled := check(t, m)
+			edges += len(m.Edges)
+			lost += unrouted
+			if want := graphEasyLoss[name]; unrouted != want.edges {
+				t.Errorf("%d edges unrouted, want %d", unrouted, want.edges)
+			} else if unrouted > 0 {
+				t.Logf("%d edges unrouted: %s", unrouted, want.why)
+			}
+			if unlabelled > 0 {
+				t.Errorf("%d labels unplaced", unlabelled)
+			}
+			placed, _ := gridlayout.Easy{}.Place(m, options)
+			text := gridlayout.Draw(m, placed, false) + "\n"
+			golden := filepath.Join(dir, name+".golden")
+			if update {
+				if err := os.WriteFile(golden, []byte(text), 0o644); err != nil {
+					t.Fatal(err)
+				}
+				return
+			}
+			want, err := os.ReadFile(golden)
+			if err != nil {
+				t.Fatalf("%v (UPDATE_GOLDEN=1 writes it)", err)
+			}
+			if string(want) != text {
+				t.Errorf("drawing differs from %s (UPDATE_GOLDEN=1 rewrites it)\ngot:\n%s\nwant:\n%s", golden, text, want)
+			}
+		})
+	}
+	t.Logf("%d of %d edges unrouted", lost, edges)
 }

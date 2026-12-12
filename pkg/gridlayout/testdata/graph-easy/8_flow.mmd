@@ -1,0 +1,18 @@
+%% Converted from Graph::Easy 0.76 t/in/8_flow.txt by scripts/graph-easy-to-mermaid.pl
+%% dropped: flow
+graph LR
+    East
+    South
+    West
+    n0["South Too"]
+    n1["right (west)"]
+    n2["left (south)"]
+    n3["east (default)"]
+    final
+    East --> South
+    South --> West
+    West --> n0
+    n0 --> n1
+    n1 --> n2
+    n2 --> n3
+    n3 --> final

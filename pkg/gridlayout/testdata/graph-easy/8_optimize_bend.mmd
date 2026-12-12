@@ -1,0 +1,19 @@
+%% Converted from Graph::Easy 0.76 t/in/8_optimize_bend.txt by scripts/graph-easy-to-mermaid.pl
+%% dropped: background, color, node shape, shape
+graph LR
+    main
+    parse
+    execute
+    make_string["make a<br> string"]
+    init
+    cleanup
+    printf
+    compare
+    main --> parse
+    parse --> execute
+    execute --> make_string
+    main -.-> init
+    main -->|Testlabel| cleanup
+    init --> make_string
+    main -.->|100 times| printf
+    execute --> compare

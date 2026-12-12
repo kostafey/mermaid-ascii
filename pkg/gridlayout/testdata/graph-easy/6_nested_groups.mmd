@@ -1,0 +1,17 @@
+%% Converted from Graph::Easy 0.76 t/in/6_nested_groups.txt by scripts/graph-easy-to-mermaid.pl
+graph LR
+    subgraph g0["Outer"]
+        E
+        F
+        subgraph g1["Inner 1"]
+            A
+            B
+        end
+        subgraph g2["Inner 2"]
+            C
+            D
+        end
+    end
+    A --> B
+    C --> D
+    E --> F

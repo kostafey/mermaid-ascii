@@ -1,0 +1,42 @@
+%% Converted from Graph::Easy 0.76 t/in/18_multiples.txt by scripts/graph-easy-to-mermaid.pl
+%% dropped: node background
+graph LR
+    Bonn
+    Berlin
+    Kassel
+    Koblenz
+    Ulm
+    Bautzen
+    n0["1Bonn"]
+    n1["1Berlin"]
+    n2["1Kassel"]
+    n3["1Koblenz"]
+    n4["1Ulm"]
+    n5["1Bautzen"]
+    n6["2Bonn"]
+    n7["2Berlin"]
+    n8["2Kassel"]
+    n9["2Koblenz"]
+    n10["2Ulm"]
+    n11["2Bautzen"]
+    Bonn -.-> Berlin
+    Berlin --> Kassel
+    Bonn -.-> Koblenz
+    Bonn --> Ulm
+    Ulm --> Koblenz
+    Ulm --> Bautzen
+    Bautzen --> Berlin
+    n0 -.-> n1
+    n1 --> n2
+    n0 -.-> n3
+    n0 --> n4
+    n4 --> n3
+    n4 --> n5
+    n5 --> n1
+    n6 -.-> n7
+    n7 --> n8
+    n6 -.-> n9
+    n6 --> n10
+    n10 --> n9
+    n10 --> n11
+    n11 --> n7
