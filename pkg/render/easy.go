@@ -79,11 +79,12 @@ func Run(input string, config *diagram.Config) (r Report) {
 		syntax = DetectSyntax(body)
 	}
 
+	toDOT := config.To == "dot"
 	var m graphmodel.Model
 	var diags []graphmodel.Diagnostic
 	switch {
 	case syntax == "dot" || syntax == "graph-easy":
-		if config.Layout == "classic" {
+		if config.Layout == "classic" && !toDOT {
 			name := map[string]string{"dot": "DOT", "graph-easy": "Graph::Easy's notation"}[syntax]
 			return Report{Exit: ExitRejected, Diagnostics: []graphmodel.Diagnostic{{
 				Severity: graphmodel.Error,
@@ -109,7 +110,16 @@ func Run(input string, config *diagram.Config) (r Report) {
 		if title == "" {
 			title = strings.Join(gt, "\n")
 		}
-	case config.Layout != "easy" || sequence.IsSequenceDiagram(strings.TrimSpace(body)) || er.IsErDiagram(strings.TrimSpace(body)):
+	case sequence.IsSequenceDiagram(strings.TrimSpace(body)) || er.IsErDiagram(strings.TrimSpace(body)):
+		if toDOT {
+			return Report{Exit: ExitRejected, Diagnostics: []graphmodel.Diagnostic{{
+				Severity: graphmodel.Error,
+				Code:     "rejected",
+				Message:  "only graphs can be written as DOT, not sequence or ER diagrams",
+			}}}
+		}
+		return runUpstream(input, config)
+	case config.Layout != "easy" && !toDOT:
 		return runUpstream(input, config)
 	default:
 		props, err := graph.Parse(body, "cli")
@@ -120,8 +130,12 @@ func Run(input string, config *diagram.Config) (r Report) {
 		diags = append(diags, MermaidHints(body, &m)...)
 	}
 
-	r = layoutEasy(m, diags, config)
-	if title != "" && r.Output != "" {
+	if toDOT {
+		r = writeDOT(m, diags, title)
+	} else {
+		r = layoutEasy(m, diags, config)
+	}
+	if title != "" && r.Output != "" && !toDOT {
 		r.Output = title + "\n\n" + r.Output
 		r.Width, r.Height = displayWidth(r.Output), strings.Count(r.Output, "\n")+1
 	}
@@ -133,6 +147,25 @@ func Run(input string, config *diagram.Config) (r Report) {
 			r.Diagnostics[i].Subject.Line += offset
 		}
 	}
+	return r
+}
+
+// writeDOT is the report for --to dot: the model written as DOT
+// (dot.Write), the title as the graph's label.
+func writeDOT(m graphmodel.Model, diags []graphmodel.Diagnostic, title string) Report {
+	r := Report{Diagnostics: diags, Model: m}
+	if hasError(diags) {
+		r.Exit = ExitSyntax
+		return r
+	}
+	var lines []string
+	if title != "" {
+		lines = strings.Split(title, "\n")
+	}
+	text, found := dot.Write(m, lines)
+	r.Diagnostics = append(r.Diagnostics, found...)
+	r.Output = strings.TrimSuffix(text, "\n")
+	r.Width, r.Height = displayWidth(r.Output), strings.Count(r.Output, "\n")+1
 	return r
 }
 

@@ -763,16 +763,20 @@ other escapes are kept for labels.
   A subgraph operand stands for every node mentioned in it.
 - Labels: `\n`, `\l`, `\r` break lines; `\N` is the node id, `\G` the
   graph name, `\E` `tail->head` (`--` in an undirected graph), `\T`, `\H`
-  the ends; `label=""` on a node shows its id.
+  the ends; `label=""` on a node shows its id, `label=" "` (how
+  Graph::Easy writes an anonymous node) is an empty box.
 - Edges: `style=dashed|dotted` → dotted; `style=bold` or `penwidth > 1`
   → thick; `dir=none|back|both` and `arrowhead=none` set the heads
-  (`digraph` default forward, `graph` default none); `style=invis` →
-  hidden; `constraint=false` → not ranked.
+  (`digraph` default forward, `graph` default none); `arrowhead=dot|odot`
+  is a circle, `arrowhead=tee` a cross (Graphviz has none, and `--to
+  dot` writes tee for one); `style=invis` → hidden; `constraint=false`
+  → not ranked.
 - `shape`: accepted; every shape is drawn as a box, except `point` (a
   one-character node) and `none`/`plaintext` (the label without a border),
   if the engine supports them by then; until then a box with an `info`.
 - Graph: `rankdir=TB|BT|LR|RL`; `label` drawn as a title above the
-  drawing, like a Mermaid frontmatter title (§13 Q6).
+  drawing, like a Mermaid frontmatter title (§13 Q6); `labelloc=t` says
+  so and is taken silently, another `labelloc` is ignored with a note.
 - `subgraph cluster_NAME { label=...; }` → a group, nested too; a
   subgraph not named `cluster…` groups nothing and only carries `rank`.
 - Rejected with `syntax` and a fix: unbalanced braces or quotes,
@@ -893,6 +897,49 @@ the same order, so that it reads what Graph::Easy reads:
   Graph::Easy's summary: 114 alike, 11 rejected for the same reasons.
   Every file read is laid out and checked (`TestDraw`); 2 edges are lost,
   on the nodes with three and four labelled self-loops, as in corpus 1.
+
+### 9.5 Writing DOT (`--to dot`)
+
+`--to dot` writes the graph as DOT instead of drawing it: what
+`graph-easy --as=dot` does, from any of the three syntaxes, so that a
+graph in Graph::Easy's notation or in Mermaid can go on to Graphviz.
+`dot.Write` writes the model (the same one the layout gets, Mermaid
+hints included), so that `dot.Parse` reads it back as the same model and
+the easy layout draws it byte for byte the same; Graphviz draws it as
+close to that as it can:
+
+- A `digraph`, or a `graph` when no edge has a head; `rankdir` unless
+  `TB`; the title as `label` with `labelloc=t`; `node [shape=box]`, as
+  every node is drawn as a box.
+- Every node first, in model order, with a `label` when it is not the
+  id: lines joined by `\n`, `\`, `"` and `&` escaped (`&amp;`, as
+  labels decode entities); an empty label as `" "`.
+- The groups as `subgraph cluster_ID { label=...; }`, nested, each
+  listing the nodes in it and not in a group inside it. When the model
+  does not list them parent first, depth first, each is written in model
+  order inside its reopened parents.
+- Each same-rank set as `{ rank=same|min|max; ... }`, inside the
+  innermost cluster that holds all its nodes (Graphviz would otherwise
+  take them out of the cluster), reopened where needed, in model order.
+- The edges in model order: `label`, `style=dashed|bold|invis` (a list
+  when hidden too), `dir=both|back|none`, `arrowhead`/`arrowtail` `odot`
+  for a circle and `tee` for a cross, `constraint=false`.
+- What DOT says only approximately is a `dot-approximation` info. DOT
+  reads a `rank=same` set as an order too (§6.3), so a set without one
+  is ordered as written, and an `@order` without a set becomes one; an
+  `@beside` is an invisible edge in a `rank=same` set. Mermaid's
+  `classDef` styles and node shapes are not written: the model has no
+  shapes, the easy layout draws boxes. What the parsers ignored
+  (Graph::Easy's colours, `origin`, ...) was reported by them.
+- Sequence and ER diagrams are `rejected`. `--layout`, `--max-width`,
+  padding and `--ascii` do not apply.
+
+Tests (`pkg/render/todot_test.go`): every graph of the corpora (Mermaid,
+DOT, Graph::Easy; 318 read) is written, read back as DOT and compared:
+the same model and the same drawing at the natural width and at 80
+columns. The one known difference is `6_ranks`, whose `rank: 0` set gets
+an order. Graph::Easy's own DOT reader takes all of them without an
+error or a warning (checked by hand, as CI has no Perl).
 
 ## 10. What is reused from `pkg/graph`
 

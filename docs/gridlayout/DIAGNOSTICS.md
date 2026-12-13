@@ -61,11 +61,12 @@ upstream's: 0, or 1 with a `classic` error.
 |---|---|---|---|
 | `syntax` | error | 1 | DOT that does not parse, or uses what the subset rejects (ports, records, HTML labels; DESIGN.md §9.2); Graph::Easy's notation that does not parse, or uses nodes of several cells or edges to groups (DESIGN.md §9.4); a Mermaid line that is neither an edge nor a node (`A B C`); a Mermaid parser error. `line` is set where known. |
 | `classic` | error | 1 | Any error of the classic layout or of the sequence and ER renderers, with upstream's message. |
-| `rejected` | error | 3 | DOT or Graph::Easy's notation with `--layout classic` (they are drawn only by the easy layout); a graph without nodes. |
+| `rejected` | error | 3 | DOT or Graph::Easy's notation with `--layout classic` (they are drawn only by the easy layout); a graph without nodes; a sequence or ER diagram with `--to dot`. |
 | `too-many-nodes` | warning | | More than 40 nodes. |
 | `ignored-statement` | info | | A Mermaid `class`, `style`, `linkStyle`, `click`, `direction`, `accTitle` or `accDescr` line: the easy layout does not draw it. |
 | `ignored-attribute` | info | | A DOT attribute outside the subset, or a Graph::Easy attribute not drawn (`origin`, `offset`, `start`, `end`, colours...), once per name and kind (graph, node, edge, group). |
 | `anonymous-node` | info | | Graph::Easy's anonymous node `[ ]`, drawn as an empty box where Graph::Easy leaves a blank. |
+| `dot-approximation` | info | | `--to dot`: what DOT says only approximately: a same-rank set without an order (`rank=same` orders it as written), an `@order` without a set (it becomes one), an `@beside` (an invisible edge), Mermaid `classDef` styles (not written). DESIGN.md §9.5. |
 | `number-split` | warning | | A DOT numeral running into letters, `123abc`, read as two ids, as Graphviz does. |
 | `node-in-two-clusters` | warning | | A DOT node mentioned in two clusters, neither inside the other: it stays in the first. |
 | `hint-ignored` | warning | | A placement hint not kept in the drawing, or written wrong (an unknown hint or node id, too few nodes); `line` is the hint's. The drawing is made without it. |

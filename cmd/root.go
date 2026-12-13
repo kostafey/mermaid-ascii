@@ -30,6 +30,7 @@ var diagnosticsFormat = "text"
 var partial bool
 var timeoutSeconds = 10.0
 var verifyDrawing bool
+var toFormat = "drawing"
 
 // layoutEnv names the environment variable that sets the default layout.
 const layoutEnv = "MERMAID_ASCII_LAYOUT"
@@ -84,6 +85,7 @@ var rootCmd = &cobra.Command{
 		}
 		config.Layout = chooseLayout(cmd.Flags().Changed("layout"), layoutName, os.Getenv(layoutEnv), fromSyntax, string(mermaid))
 		config.From = fromSyntax
+		config.To = toFormat
 		config.Timeout = time.Duration(timeoutSeconds * float64(time.Second))
 		config.Verify = verifyDrawing
 		config.PaddingYDefault = !cmd.Flags().Changed("paddingY")
@@ -175,6 +177,7 @@ func init() {
 	rootCmd.PersistentFlags().StringVar(&maxWidth, "max-width", "", "Maximum graph width in terminal columns (positive number or auto)")
 	rootCmd.PersistentFlags().StringVar(&layoutName, "layout", "", "Graph layout: classic or easy (default $"+layoutEnv+", else easy; DOT and Graph::Easy are always easy)")
 	rootCmd.PersistentFlags().StringVar(&fromSyntax, "from", fromSyntax, "Input syntax: mermaid, dot, graph-easy or auto")
+	rootCmd.PersistentFlags().StringVar(&toFormat, "to", toFormat, "Output: drawing, or dot to write a graph as DOT instead of drawing it")
 	rootCmd.PersistentFlags().StringVar(&diagnosticsFormat, "diagnostics", diagnosticsFormat, "Diagnostics on stderr: text, one per line, or json, one object")
 	rootCmd.PersistentFlags().BoolVar(&partial, "partial", false, "Print the drawing even when an edge or label is missing from it (exit 4)")
 	rootCmd.PersistentFlags().Float64Var(&timeoutSeconds, "timeout", timeoutSeconds, "Seconds the easy layout may take, 0 for no limit")

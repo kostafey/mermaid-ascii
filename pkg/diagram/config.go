@@ -47,6 +47,10 @@ type Config struct {
 	// the first line that is not blank or a comment.
 	From string
 
+	// To names the output: "drawing" (or "" for it), or "dot": the graph
+	// written as DOT instead of drawn.
+	To string
+
 	// Timeout stops the easy layout; zero for none.
 	Timeout time.Duration
 
@@ -194,6 +198,9 @@ func (c *Config) Validate() error {
 	}
 	if c.From != "" && c.From != "auto" && c.From != "mermaid" && c.From != "dot" && c.From != "graph-easy" {
 		return &ConfigError{Field: "From", Value: c.From, Message: "must be \"auto\", \"mermaid\", \"dot\" or \"graph-easy\""}
+	}
+	if c.To != "" && c.To != "drawing" && c.To != "dot" {
+		return &ConfigError{Field: "To", Value: c.To, Message: "must be \"drawing\" or \"dot\""}
 	}
 	if c.Timeout < 0 {
 		return &ConfigError{Field: "Timeout", Value: c.Timeout, Message: "must be positive or zero for none"}

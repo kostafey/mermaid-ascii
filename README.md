@@ -32,6 +32,10 @@ What `easy` does differently from `classic`:
   and class selectors. Nodes of several cells (`[ A | B ]`) and edges to
   groups are refused with a fix; placement by hand (`origin`, `offset`)
   and edge sides (`start`, `end`) are ignored with a note.
+- `--to dot` writes a graph, in any of the three syntaxes, as DOT
+  instead of drawing it, as `graph-easy --as=dot` does: to go on to
+  Graphviz. It reads back as the same graph; node shapes and colours are
+  not carried.
 - It keeps placement hints, from DOT or from Mermaid comments.
 - `--max-width` holds where it can: smaller spacing, wrapped node labels,
   then top to bottom instead of left to right.
@@ -114,7 +118,7 @@ $ printf 'graph LR\n  A --> A\n  A -->|x| A\n  A -->|y| A\n  A -->|z| A\n' | mer
 | 0 | drawn (warnings allowed) |
 | 1 | the source cannot be read |
 | 2 | internal error, or `--verify` found the drawing wrong |
-| 3 | rejected before layout (DOT or Graph::Easy with `--layout classic`, an empty graph) |
+| 3 | rejected before layout (DOT or Graph::Easy with `--layout classic`, an empty graph, a sequence or ER diagram with `--to dot`) |
 | 4 | an edge, a label or time is missing; the drawing only with `--partial` |
 
 `--timeout S` (default 10) stops a layout that takes too long (exit 4);
@@ -125,8 +129,8 @@ $ printf 'graph LR\n  A --> A\n  A -->|x| A\n  A -->|y| A\n  A -->|z| A\n' | mer
 ### More
 
 - [docs/gridlayout/DESIGN.md](docs/gridlayout/DESIGN.md): how the layout
-  works and what was decided, with the DOT subset (§9) and Graph::Easy's
-  notation (§9.4).
+  works and what was decided, with the DOT subset (§9), Graph::Easy's
+  notation (§9.4) and writing DOT (§9.5).
 - [docs/gridlayout/ALGORITHM.md](docs/gridlayout/ALGORITHM.md): Graph::Easy's
   layout as read from its source, with the defects found in it.
 - [docs/gridlayout/comparison.md](docs/gridlayout/comparison.md): every
@@ -634,6 +638,7 @@ Flags:
   -y, --paddingY int         Vertical space between nodes; the easy layout uses 3 unless given (default 5)
       --partial              Print the drawing even when an edge or label is missing from it (exit 4)
       --timeout float        Seconds the easy layout may take, 0 for no limit (default 10)
+      --to string            Output: drawing, or dot to write a graph as DOT instead of drawing it (default "drawing")
   -v, --verbose              Verbose output
       --verify               Check the easy layout's drawing and report what is wrong in it (exit 2)
 

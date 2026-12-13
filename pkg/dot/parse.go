@@ -631,6 +631,11 @@ func (p *parser) check(sc *scope, kind string, a attr) error {
 	default:
 		switch {
 		case sc.parent == nil && a.name == "label":
+		case sc.parent == nil && a.name == "labelloc":
+			// The title is drawn above: labelloc=t (or top) says so.
+			if !strings.HasPrefix(strings.ToLower(a.value), "t") {
+				value()
+			}
 		case sc.parent == nil && a.name == "rankdir":
 			if _, ok := direction(a.value); !ok {
 				value()
@@ -696,6 +701,8 @@ func head(v string) graphmodel.Head {
 		return graphmodel.HeadNone
 	case "dot", "odot":
 		return graphmodel.HeadCircle
+	case "tee":
+		return graphmodel.HeadCross // Graphviz has no cross; Write writes tee for one
 	}
 	return graphmodel.HeadArrow
 }
@@ -741,6 +748,10 @@ func (p *parser) build() (Graph, error) {
 			}}
 		}
 		m.Nodes[n].Label = lines(text)
+		if raw == " " {
+			// label=" ", Graph::Easy's anonymous node: an empty box.
+			m.Nodes[n].Label = []string{""}
+		}
 	}
 
 	for _, r := range p.ranks {

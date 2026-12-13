@@ -26,6 +26,7 @@ go run . -f x.mermaid --layout classic --coords   # overlay grid/drawing coords 
 go run . -f x.mermaid --layout classic -v         # debug logging from the classic layout
 go run . -f x.dot --verify --diagnostics json      # DOT; run the checker; diagnostics as JSON on stderr
 go run . -f x.txt --from graph-easy                # Graph::Easy's notation ([ A ] --> [ B ])
+go run . -f x.txt --to dot                         # write the graph as DOT instead of drawing it
 go test ./pkg/gridlayout -run '^TestCases$/^crossing$' -v   # one easy-layout corpus graph
 UPDATE_GOLDEN=1 go test ./pkg/gridlayout ./pkg/dot  # rewrite easy-layout golden files, then review them
 scripts/determinism.sh                     # 20 runs over the corpora must give the same bytes
@@ -102,6 +103,9 @@ The fork's packages:
   `--verify`.
 - **`pkg/dot`**: hand-written lexer and recursive-descent parser for a DOT
   subset into `Model`; unsupported input is a `syntax` error with `fixes`.
+  `write.go` is the other way, `--to dot`: a `Model` as DOT that `Parse`
+  reads back as the same model (`pkg/render/todot_test.go` checks it over
+  every corpus).
 - **`pkg/grapheasy`**: Graph::Easy's own notation into `Model`, read by
   fragments in the order of Graph::Easy's `Parser.pm` (DESIGN.md §9.4);
   `edge.go` lists edge readings in Perl's backtracking order, as Go's

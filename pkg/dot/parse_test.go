@@ -404,6 +404,7 @@ func TestParseDiagnostics(t *testing.T) {
   subgraph cluster_c { label=C; labeljust=l; rankdir=LR; c }
   rankdir=XY; 123abc
   subgraph cluster_d { c }
+  labelloc=b
 }`)
 	if err != nil {
 		t.Fatal(err)
@@ -425,8 +426,36 @@ func TestParseDiagnostics(t *testing.T) {
 		"7 info ignored-attribute: rankdir=XY is ignored",
 		`7 warning number-split: "123abc" is read as the number "123" followed by "abc", as Graphviz reads it; quote it to make it one id`,
 		"8 warning node-in-two-clusters: node c is already in cluster cluster_c and stays there; a node is drawn in one cluster only",
+		"9 info ignored-attribute: labelloc=b is ignored",
 	}
 	if !slices.Equal(got, want) {
 		t.Errorf("got:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+}
+
+// TestParseWritten reads what Write writes where DOT has no word of its
+// own: an empty box, a cross, the title's place.
+func TestParseWritten(t *testing.T) {
+	g, diags, err := Parse(`digraph {
+  labelloc=t; label=T
+  a [label=" "]; b [label="\ "]
+  a -> b [arrowhead=tee]
+  b -> a [dir=both, arrowtail=tee, arrowhead=odot]
+}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(diags) > 0 {
+		t.Errorf("diagnostics: %v", diags)
+	}
+	m := g.Model
+	if got := fmt.Sprintf("%q %q", m.Nodes[0].Label, m.Nodes[1].Label); got != `[""] [" "]` {
+		t.Errorf("labels %s, want an empty one and a blank one", got)
+	}
+	if e := m.Edges[0]; e.Head != graphmodel.HeadCross || e.Tail != graphmodel.HeadNone {
+		t.Errorf("tee: head %d, tail %d", e.Head, e.Tail)
+	}
+	if e := m.Edges[1]; e.Head != graphmodel.HeadCircle || e.Tail != graphmodel.HeadCross {
+		t.Errorf("both: head %d, tail %d", e.Head, e.Tail)
 	}
 }
