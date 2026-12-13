@@ -30,6 +30,8 @@ func TestDetectSyntax(t *testing.T) {
 		{"graph{a--b}", "dot"},
 		{"// a comment\n# another\n/* and\n a block */\ndigraph { a }", "dot"},
 		{"/* one line */ digraph { a }", "dot"},
+		{"strict/*comment*/digraph/*comment*/{", "dot"},
+		{"graph/* x */TD\nA --> B", "mermaid"},
 		{"", "mermaid"},
 	} {
 		if got := DetectSyntax(tc.src); got != tc.want {

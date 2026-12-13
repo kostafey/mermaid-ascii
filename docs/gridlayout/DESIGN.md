@@ -864,6 +864,18 @@ runs for the easy layout.
   §6; used by every layout test and by `--verify`.
 - Phase-level tests port `t/heap.t`, `t/astar.t`, `t/chain.t`, `t/layout.t`,
   `t/path.t` (ALGORITHM.md §14).
+- Reference comparison (task §6, not a test):
+  `scripts/compare-graph-easy.sh` runs `scripts/compare-graph-easy`, which
+  draws every graph of the corpora with Graph::Easy (through
+  `scripts/graph-easy-boxart.pl`, `PERL_HASH_SEED=0`, counting bends,
+  crossings and lost edges on Graph::Easy's own grid) and with the easy
+  layout (as `render.Run` does, counting on `Placed`), and writes
+  `docs/gridlayout/comparison.md`: totals, the graphs not drawn by one of
+  them, those where the easy drawing is more than 30% larger or has more
+  crossings, a table of all, and every pair of drawings side by side. On
+  174 graphs drawn by both, the easy layout takes 86% of Graph::Easy's
+  area, with 8 crossings to 16 and 315 bends to 292; 22 are listed to
+  look at.
 - Determinism: the no-map-range test (§2.1), and every corpus graph laid
   out twice in one test with byte comparison; the 20-run check of task §8
   is `scripts/determinism.sh [RUNS]`: 201 Mermaid and DOT files of the

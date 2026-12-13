@@ -40,6 +40,10 @@ type Report struct {
 	Width, Height int // of Output, in terminal columns and lines
 	Diagnostics   []graphmodel.Diagnostic
 	Exit          int
+	// Model and Placed are what the easy layout drew, labels wrapped to
+	// fit included; zero when it did not draw.
+	Model  graphmodel.Model
+	Placed graphmodel.Placed
 }
 
 // tooManyNodes is the node count above which a diagram is reported as
@@ -144,6 +148,8 @@ func DetectSyntax(input string) string {
 		if line == "" || strings.HasPrefix(line, "%%") || strings.HasPrefix(line, "//") || strings.HasPrefix(line, "#") {
 			continue
 		}
+		// Comments inside the line are blanks: strict/**/digraph/**/{
+		line = inlineComment.ReplaceAllString(line, " ")
 		fields := strings.Fields(strings.ReplaceAll(line, "{", " { "))
 		switch first := strings.ToLower(fields[0]); {
 		case first == "strict" || first == "digraph":
@@ -156,7 +162,10 @@ func DetectSyntax(input string) string {
 	return "mermaid"
 }
 
-var mermaidDirection = regexp.MustCompile(`^(?i:TD|TB|BT|LR|RL)$`)
+var (
+	mermaidDirection = regexp.MustCompile(`^(?i:TD|TB|BT|LR|RL)$`)
+	inlineComment    = regexp.MustCompile(`/\*.*?\*/`)
+)
 
 // syntaxReport is exit 1 for a parser's error.
 func syntaxReport(err error, offset int) Report {
@@ -354,6 +363,7 @@ func layoutEasy(m graphmodel.Model, diags []graphmodel.Diagnostic, config *diagr
 	}
 	o := easyOptions(config)
 	m, p, found := layout.Fit(m, o)
+	r.Model, r.Placed = m, p
 	r.Diagnostics = append(r.Diagnostics, found...)
 	r.Output = gridlayout.Draw(m, p, config.UseAscii)
 	r.Width, r.Height = p.Width, p.Height
