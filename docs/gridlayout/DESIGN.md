@@ -368,7 +368,7 @@ A labelled self-loop goes above or below its node only: its run between
 the legs is as long as the label, which goes over the run above a node and
 between the legs below it. Sizes: a horizontal label piece takes the label
 width + 2 and 2 × lines + 1 rows (the line on the middle row); a vertical
-one the label width and lines + 2 rows.
+one the label width + 2 (a blank either side) and lines + 2 rows.
 
 A label is never drawn over a line or another label because its cells are
 reserved in the grid like any other piece, and sizing makes the cell big
