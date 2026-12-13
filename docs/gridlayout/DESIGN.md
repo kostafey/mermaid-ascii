@@ -40,6 +40,7 @@ Inside `pkg/gridlayout`, one file per phase of ALGORITHM.md:
 | `label.go` | edge label cells | new (task §5.2.6) |
 | `group.go` | group blocks | replaces §10 |
 | `size.go` | grid cells to character cells → `Placed` | §11.1 |
+| `compact.go` | squeezing `Placed` | new (§3.10) |
 | `draw.go` | `Placed` → text | §11.2 |
 
 Licence (NOTICE): every file added from the licence commit on starts with
@@ -174,7 +175,7 @@ checker verifies (task §6).
 ## 3. The engine, phase by phase
 
 `Place(m Model, o Options) (Placed, []Diagnostic)` converts `Model` into
-records, runs §3.1–§3.9, and on success the width ladder (§7). Each phase
+records, runs §3.1–§3.10, and on success the width ladder (§7). Each phase
 is a function over the records; none reads source text.
 
 ### 3.1 Node sizes in cells
@@ -386,6 +387,46 @@ classic does in `draw.go:textCells`):
 - the result is `Placed`: boxes, every character of every line with its
   kind, label positions, group rectangles, the canvas size, with the
   drawing's top-left at (0,0).
+
+### 3.10 Squeeze
+
+Grid columns and rows are shared by the whole drawing, so sizing leaves
+slack Graph::Easy keeps as well: a group frame takes in the width of every
+column it spans, which other rows made wide (`6_nested_groups` was 36
+columns, its content needs 23); a line is as long as the widest thing
+beside it; the canvas may keep a blank margin. Taking out whole character
+columns cannot fix the first: the columns a frame does not need are taken
+by boxes in other rows. `compact.go` squeezes `Placed` instead, one axis at
+a time, columns then rows, the one-dimensional compaction of VLSI layout:
+
+- **What moves, what stretches.** Boxes, the two sides of a frame across
+  the axis, the cells of each line that do not run along the axis (joined
+  where they are next to each other across it), and labels keep their
+  shape and move. The cells of a line along the axis and the frame lines
+  along it stretch between them and are redrawn, with a crossing where the
+  line it crossed has moved to. A port or arrowhead moves with its box. A
+  label in its line moves with the line; one above a horizontal piece
+  moves with it in rows and slides along it in columns, between the
+  piece's ends or crossings.
+- **Gaps.** Two hard characters next to each other in a row, or one row
+  apart, keep a blank between them; two boxes or frames side by side keep
+  the padding (`-x`, `-y`), or a blank when one is inside the other, also
+  when they are up to the padding apart across the axis, so that what was
+  beside each other diagonally does not end up too close above each other.
+  Each gap is the smaller of that and what there is now, so the present
+  places satisfy every one of them.
+- **Solving.** These are difference constraints; their least solution,
+  found by relaxation, puts everything as near the left (top) as they
+  allow. It exists, because the present places satisfy them, and it moves
+  nothing right (down), so things side by side stay in their order. A
+  label that may slide then goes to the middle of its room, as Graph::Easy
+  centres a label in its cell.
+- When a placement does not have the shape the squeeze relies on, the axis
+  is left as it was; the tests require that this never happens on the
+  corpora.
+
+On the corpora this takes 12% off the drawings' area, up to 45% off those
+with nested groups, and the checker passes on every one.
 
 ## 4. Drawing from `Placed`
 

@@ -589,12 +589,16 @@ var _ graphmodel.Layout = Easy{}
 // placed is reported, never dropped silently. An unrouted edge has no
 // cells in the placement.
 func (Easy) Place(m graphmodel.Model, o graphmodel.Options) (graphmodel.Placed, []graphmodel.Diagnostic) {
-	var g *engine
+	g := layout(m)
+	return compact(m, g.size(o), o), g.diagnostics()
+}
+
+// layout lays m out on the grid.
+func layout(m graphmodel.Model) *engine {
 	if len(m.Groups) > 0 {
-		g = layoutGroups(m)
-	} else {
-		g = newEngine(m)
-		g.layoutGrid()
+		return layoutGroups(m)
 	}
-	return g.size(o), g.diagnostics()
+	g := newEngine(m)
+	g.layoutGrid()
+	return g
 }

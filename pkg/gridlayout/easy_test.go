@@ -70,6 +70,9 @@ func check(t *testing.T, m graphmodel.Model) (text string, unroutedEdges, unplac
 	if again, _ := (gridlayout.Easy{}).Place(m, options); gridlayout.Draw(m, again, false) != gridlayout.Draw(m, p, false) {
 		t.Errorf("two runs differ")
 	}
+	if !gridlayout.Squeezes(m, options) {
+		t.Errorf("the squeeze gave up")
+	}
 	return text, len(unroutable), len(unlabelled)
 }
 
