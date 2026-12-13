@@ -391,7 +391,11 @@ classic does in `draw.go:textCells`):
 - the columns between two nodes in one grid row take `PaddingX` together
   at least, the rows between two nodes in one grid column `PaddingY`, so
   that boxes without an edge between them do not touch (Graph::Easy lets
-  them);
+  them); when nothing at all lies in the columns between two side by
+  side, the first of them takes the gap (two chains side by side touched
+  before, `┌───┐┌───┐`). Rows with nothing in them are left as they are:
+  the parts of a graph that share no edge go one under the other, box on
+  box, as in Graph::Easy;
 - a self-loop is a three-sided loop against the node's border, out and
   back in two characters apart: its cell takes 5×2 above or below a node,
   3×5 beside it (the box is then 5 rows high). A label goes over the loop

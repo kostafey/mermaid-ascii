@@ -357,6 +357,14 @@ func (g *engine) keepApart(cols, rows *axis, o graphmodel.Options) {
 	apart := func(a *axis, lo, hi, need int) {
 		ks := a.between(lo, hi)
 		if len(ks) == 0 {
+			// Nothing in the columns between, which take no room: the
+			// first of them takes the gap, or two chains side by side
+			// touch (┌───┐┌───┐). Rows are left as Graph::Easy has them:
+			// the parts of a graph without an edge between them go one
+			// under the other, box on box.
+			if a == cols && hi > lo+1 {
+				a.need(lo+1, need)
+			}
 			return
 		}
 		sum := 0

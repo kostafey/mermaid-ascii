@@ -23,7 +23,7 @@ Over the 174 graphs both draw (651 edges):
 
 | | Graph::Easy | easy |
 |---|---|---|
-| area, characters | 85100 | 74594 (87%) |
+| area, characters | 85100 | 74724 (87%) |
 | bends | 292 | 316 |
 | crossings | 16 | 8 |
 | lost edges | 2 | 3 |
@@ -245,7 +245,7 @@ Graph::Easy's, or has more crossings.
 | [t/in 8_chain](#tin-8_chain) | 88×15 | 0 | 0 | 0 | 88×15 | 0 | 0 | 0 |
 | [t/in 8_endless_loop](#tin-8_endless_loop) | 25×12 | 2 | 0 | 0 | — | — | — | — |
 | [t/in 8_flow](#tin-8_flow) | 53×21 | 0 | 0 | 0 | 132×3 | 0 | 0 | 0 |
-| [t/in 8_invisible](#tin-8_invisible) | 76×25 | 7 | 0 | 0 | 82×13 | 0 | 0 | 0 |
+| [t/in 8_invisible](#tin-8_invisible) | 76×25 | 7 | 0 | 0 | 87×13 | 0 | 0 | 0 |
 | [t/in 8_labels](#tin-8_labels) | 76×25 | 7 | 0 | 0 | 87×15 | 4 | 0 | 0 |
 | [t/in 8_optimize_bend](#tin-8_optimize_bend) | 72×19 | 5 | 1 | 1 | 80×16 | 1 | 0 | 0 |
 | [t/in 8_points](#tin-8_points) | 71×2 | 0 | 0 | 0 | 75×3 | 0 | 0 | 0 |
@@ -275,7 +275,7 @@ Graph::Easy's, or has more crossings.
 | [t/in/dot 3_invis](#tindot-3_invis) | 5×15 | 0 | 0 | 0 | 5×15 | 0 | 0 | 0 |
 | [t/in/dot 3_node_label](#tindot-3_node_label) | 23×15 | 0 | 0 | 0 | 21×14 | 0 | 0 | 0 |
 | [t/in/dot 3_output_lone](#tindot-3_output_lone) | 5×12 | 0 | 0 | 0 | — | — | — | — |
-| [t/in/dot 4_cluster_labeljust](#tindot-4_cluster_labeljust) | 27×28 | 0 | 0 | 0 | 50×13 | 0 | 0 | 0 |
+| [t/in/dot 4_cluster_labeljust](#tindot-4_cluster_labeljust) | 27×28 | 0 | 0 | 0 | 55×13 | 0 | 0 | 0 |
 | [t/in/dot 4_compass](#tindot-4_compass) | 27×9 | 4 | 0 | 0 | — | — | — | — |
 | [t/in/dot 4_html_like](#tindot-4_html_like) | 5×12 | 0 | 0 | 0 | — | — | — | — |
 | [t/in/dot 4_record](#tindot-4_record) | 26×9 | 0 | 0 | 0 | — | — | — | — |
@@ -2809,11 +2809,11 @@ To look at: crossings 2 > 1.
 
 My sample graph
 
-┌──────┐ Test  ┌─────┐     ┌──────────┐     ┌──────┐            ┌───────┐┌───────┐
-│      │ label │     │     │          │     │      │ Test label │       ││       │
-│ Four │◄┄┄┄┄┄┄┤ One │━━━━►│  Three   │◄━━━►│ Five ├┄┄┄┄┄┄┄┄┄┄┄►│ Seven ││ Eight │
-│      │       │     │     │          │     │      │            │       ││       │
-└──────┘       └─────┘     └──────────┘     └──────┘            └───────┘└───────┘
+┌──────┐ Test  ┌─────┐     ┌──────────┐     ┌──────┐            ┌───────┐     ┌───────┐
+│      │ label │     │     │          │     │      │ Test label │       │     │       │
+│ Four │◄┄┄┄┄┄┄┤ One │━━━━►│  Three   │◄━━━►│ Five ├┄┄┄┄┄┄┄┄┄┄┄►│ Seven │     │ Eight │
+│      │       │     │     │          │     │      │            │       │     │       │
+└──────┘       └─────┘     └──────────┘     └──────┘            └───────┘     └───────┘
                                 ▲
                             Test label
                                 ▼
@@ -3428,19 +3428,19 @@ To look at: 196% of the area.
 ### t/in/dot 4_cluster_labeljust
 
 ```text
-┌−−−−−−−−−−−−−−−−−−−−−−−−−┐      ┌─ Right aligned ─────────┐┌─ Left aligned ──────┐
-╎           Right aligned ╎      │                         ││                     │
-╎                         ╎      │ ┌─────────────────────┐ ││ ┌─────────────────┐ │
-╎ ┌─────────────────────┐ ╎      │ │ aaaaaaaaaaaaaaaaaaa │ ││ │        c        │ │
-╎ │ aaaaaaaaaaaaaaaaaaa │ ╎      │ └──────────┬──────────┘ ││ └────────┬────────┘ │
-╎ └─────────────────────┘ ╎      │            │            ││          │          │
-╎   │                     ╎      │            │            ││          │          │
-╎   │                     ╎      │            ▼            ││          ▼          │
-╎   ▼                     ╎      │ ┌─────────────────────┐ ││ ┌─────────────────┐ │
-╎ ┌─────────────────────┐ ╎      │ │          b          │ ││ │ ddddddddddddddd │ │
-╎ │          b          │ ╎      │ └─────────────────────┘ ││ └─────────────────┘ │
-╎ └─────────────────────┘ ╎      │                         ││                     │
-╎                         ╎      └─────────────────────────┘└─────────────────────┘
+┌−−−−−−−−−−−−−−−−−−−−−−−−−┐      ┌─ Right aligned ─────────┐     ┌─ Left aligned ──────┐
+╎           Right aligned ╎      │                         │     │                     │
+╎                         ╎      │ ┌─────────────────────┐ │     │ ┌─────────────────┐ │
+╎ ┌─────────────────────┐ ╎      │ │ aaaaaaaaaaaaaaaaaaa │ │     │ │        c        │ │
+╎ │ aaaaaaaaaaaaaaaaaaa │ ╎      │ └──────────┬──────────┘ │     │ └────────┬────────┘ │
+╎ └─────────────────────┘ ╎      │            │            │     │          │          │
+╎   │                     ╎      │            │            │     │          │          │
+╎   │                     ╎      │            ▼            │     │          ▼          │
+╎   ▼                     ╎      │ ┌─────────────────────┐ │     │ ┌─────────────────┐ │
+╎ ┌─────────────────────┐ ╎      │ │          b          │ │     │ │ ddddddddddddddd │ │
+╎ │          b          │ ╎      │ └─────────────────────┘ │     │ └─────────────────┘ │
+╎ └─────────────────────┘ ╎      │                         │     │                     │
+╎                         ╎      └─────────────────────────┘     └─────────────────────┘
 └−−−−−−−−−−−−−−−−−−−−−−−−−┘
 ┌−−−−−−−−−−−−−−−−−−−−−−−−−┐
 ╎ Left aligned            ╎

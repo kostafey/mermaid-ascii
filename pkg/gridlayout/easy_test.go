@@ -68,6 +68,10 @@ func checkWith(t *testing.T, m graphmodel.Model, o graphmodel.Options) (text str
 	}
 	for _, ascii := range []bool{false, true} {
 		text = gridlayout.Draw(m, p, ascii)
+		if err := boxesApart(p); err != nil {
+			t.Errorf("%v\n%s", err, gridlayout.Draw(m, p, ascii))
+			return text, len(unroutable), len(unlabelled)
+		}
 		if err := labelsApart(p, text); err != nil {
 			t.Errorf("ascii=%v: %v\n%s", ascii, err, text)
 			return text, len(unroutable), len(unlabelled)
@@ -88,6 +92,26 @@ func checkWith(t *testing.T, m graphmodel.Model, o graphmodel.Options) (text str
 		t.Errorf("the squeeze gave up")
 	}
 	return text, len(unroutable), len(unlabelled)
+}
+
+// boxesApart checks that no two node boxes side by side touch: there is a
+// blank between them at least. One above the other they may, as in
+// Graph::Easy, which stacks the parts of a graph that share no edge.
+func boxesApart(p graphmodel.Placed) error {
+	for i, a := range p.Nodes {
+		for j, b := range p.Nodes[i+1:] {
+			ra, rb := a.Rect, b.Rect
+			if ra.W == 0 || rb.W == 0 {
+				continue // not placed
+			}
+			// Sharing a row, and grown by one character either side,
+			// they would overlap.
+			if ra.X-1 < rb.X+rb.W && rb.X < ra.X+ra.W+1 && ra.Y < rb.Y+rb.H && rb.Y < ra.Y+ra.H {
+				return fmt.Errorf("the boxes of nodes %d and %d touch: %+v, %+v", i, i+1+j, ra, rb)
+			}
+		}
+	}
+	return nil
 }
 
 // labelsApart checks that every line of an edge label has a blank or the
