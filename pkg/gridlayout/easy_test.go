@@ -145,3 +145,24 @@ func TestRandom(t *testing.T) {
 		t.Errorf("%d of %d edges unrouted, %d of %d labels unplaced", unrouted, total, unlabelled, labels)
 	}
 }
+
+// TestRandomTight runs the checker on random graphs, with groups and
+// without, at the smallest spacing the --max-width ladder takes
+// (-x 1 -y 1 -p 0), where a cell is as narrow as its piece allows.
+func TestRandomTight(t *testing.T) {
+	tight := graphmodel.Options{PaddingX: 1, PaddingY: 1}
+	rng := rand.New(rand.NewSource(4))
+	for i := 0; i < 300; i++ {
+		var m graphmodel.Model
+		if i%3 == 2 {
+			m = groupedModel(rng, 3+rng.Intn(15))
+		} else {
+			m = randomModel(rng, 3+rng.Intn(15), i%3 == 0)
+		}
+		m.Direction = graphmodel.Direction(rng.Intn(4))
+		checkWith(t, m, tight)
+		if t.Failed() {
+			t.Fatalf("graph %d: %+v\n%+v", i, m.Groups, m.Edges)
+		}
+	}
+}

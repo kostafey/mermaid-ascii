@@ -395,6 +395,12 @@ classic does in `draw.go:textCells`):
 - lines run on the **centre** of their grid column and row, the left or
   upper of two middles (Graph::Easy: column 2 and row h−2 of the cell), so
   a vertical edge leaves a box under its middle, as in classic;
+- a piece that turns and ends in a head at a node keeps one straight
+  character between its middle and the head, so the line meets the head
+  in line: it is 3 characters wide with the head on its left, 2 with it
+  on its right, 3 high with it at the top, 2 with it at the bottom.
+  Otherwise, at `-x 1` (the `--max-width` ladder's smaller spacing), the
+  line would turn on the head itself, which the checker rejects;
 - the result is `Placed`: boxes, every character of every line with its
   kind, label positions, group rectangles, the canvas size, with the
   drawing's top-left at (0,0).

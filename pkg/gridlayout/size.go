@@ -132,8 +132,30 @@ func (g *engine) pieceSize(e int, p piece, o graphmodel.Options) (w, h int) {
 	if ends&(north|south) != 0 {
 		h = max(h, o.PaddingY, 1)
 	}
+	// A head where the piece turns needs a straight character before it,
+	// between the middle and the border on its side; the middle is the
+	// left or upper one of two.
+	me := g.m.Edges[e]
+	for _, end := range []struct {
+		side Sides
+		head graphmodel.Head
+	}{{p.end, me.Head}, {p.start, me.Tail}} {
+		if end.side == 0 || end.head == graphmodel.HeadNone || p.sides == end.side|opposite(end.side) {
+			continue
+		}
+		switch end.side {
+		case west:
+			w = max(w, 3)
+		case east:
+			w = max(w, 2)
+		case north:
+			h = max(h, 3)
+		case south:
+			h = max(h, 2)
+		}
+	}
 	// One piece with a head at each end needs two characters between.
-	if me := g.m.Edges[e]; len(g.edges[e].path) == 1 && me.Head != graphmodel.HeadNone && me.Tail != graphmodel.HeadNone {
+	if len(g.edges[e].path) == 1 && me.Head != graphmodel.HeadNone && me.Tail != graphmodel.HeadNone {
 		if ends&(east|west) != 0 {
 			w = max(w, 2)
 		} else {
