@@ -82,7 +82,8 @@ so one logical line is not always one physical line.
 - **A space in a label layer is transparent.** `mergeDrawings` skips `" "`
   cells (draw.go:542), so an edge line shows through the spaces of a label
   drawn over it: `A -->|a long label| B` renders `-a-long-label->` with `--ascii`. This is
-  the first of the three upstream defects in task §7.
+  the first of three defects of the classic layout reported upstream (pull
+  request #113).
 
 ## 2. The target
 
@@ -364,7 +365,7 @@ something, so the seam adds no user-visible option that does nothing.
 
 - `cmd/root.go` sets `config.Layout` from `--layout`, defaulting to
   `MERMAID_ASCII_LAYOUT` and then to `classic` (added later, see above).
-  After acceptance (task §8) the last default became `easy`; the library's
+  Once the comparison with Graph::Easy was accepted, the last default became `easy`; the library's
   `diagram.DefaultConfig` still means `classic`, so upstream's tests are
   unchanged.
 - `pkg/render` is where `--from mermaid|dot|auto` (§5.2a) will hook in, before
@@ -403,7 +404,7 @@ After the seam, for the default (classic) layout:
 
 ### Result (step 3)
 
-The moves went into one commit, as the task asks for one commit per step,
+The moves went into one commit, one per step of the work,
 so the guards ran on the finished seam rather than after each move.
 
 1. Test list: 0 results removed, 155 added, all `pass` (892 → 1047): 149

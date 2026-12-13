@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
-// Command compare-graph-easy writes docs/gridlayout/comparison.md (task
-// §6, reference comparison): every graph of the corpora drawn by
+// Command compare-graph-easy writes docs/gridlayout/comparison.md, the
+// reference comparison: every graph of the corpora drawn by
 // Graph::Easy 0.76 and by the easy layout, side by side, with the width,
 // height, bends, crossings and lost edges of both, and the graphs where
 // the easy drawing is more than 30% larger or has more crossings listed
@@ -76,7 +76,7 @@ func main() {
 	}
 	for _, f := range glob("pkg/gridlayout/testdata/cases/*.mmd") {
 		name := strings.TrimSuffix(filepath.Base(f), ".mmd")
-		pairs = append(pairs, pair{name, "set 3", filepath.Join("pkg", "dot", "testdata", "cases", name+".dot"), f})
+		pairs = append(pairs, pair{name, "cases", filepath.Join("pkg", "dot", "testdata", "cases", name+".dot"), f})
 	}
 	for _, f := range glob("pkg/dot/testdata/skill/*.dot") {
 		pairs = append(pairs, pair{strings.TrimSuffix(filepath.Base(f), ".dot"), "skill", f, f})
@@ -277,7 +277,7 @@ func report(results []result) string {
 	p("  what Mermaid cannot say (shapes, colours, ports, per-edge flow) and so\n")
 	p("  may differ from what Graph::Easy draws.\n")
 	p("- **t/in/dot**, **skill**: both read the same DOT file.\n")
-	p("- **set 3**: Graph::Easy reads the DOT twin, the easy layout the Mermaid\n")
+	p("- **cases**: Graph::Easy reads the DOT twin, the easy layout the Mermaid\n")
 	p("  file, at the width it asks for (`wide-lr`: 80 columns).\n\n")
 	p("Width and height are those of the drawing without trailing blanks. Bends\n")
 	p("are corners of edge lines, two for a self-loop. Crossings are crossing\n")
@@ -314,7 +314,7 @@ func report(results []result) string {
 
 	p("## To look at\n\n")
 	p("The graphs where the easy drawing is more than 30%% larger than\n")
-	p("Graph::Easy's, or has more crossings (task §6).\n\n")
+	p("Graph::Easy's, or has more crossings.\n\n")
 	p("| graph | Graph::Easy | easy | why |\n|---|---|---|---|\n")
 	listed := 0
 	for _, r := range both {

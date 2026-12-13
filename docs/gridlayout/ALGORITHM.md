@@ -395,8 +395,8 @@ In an east flow (`rank_coord = 'y'`) the later nodes of a rank go to
 column 0 from the first node's row downward, in a south flow to row 0 from
 its column rightward. Checked on 0.76: `{ rank: 5; }` on `C` and `Z` in
 `A→B→C`, `A→X→Y→Z` puts them neither on one column (east) nor on one row
-(south). The task's "Graph::Easy ignores `rank=same`" holds for its own
-`rank` attribute too (§13 D16).
+(south). Graph::Easy ignores DOT's `rank=same`, and its own `rank`
+attribute does not work either (§13 D16).
 
 **`_near_places(n, d, flags?, loose, dir)`** (`Path.pm:59`): the cells at
 distance `d` from the node's border, one per side for a 1×1 node, one per
@@ -569,7 +569,7 @@ on the cells beside an already routed sibling edge (`_get_joints`,
 (`S_E_W` etc.) and the new edge runs from there. Without numbered ports,
 two edges never share a cell except at a crossing. **Neither Mermaid nor
 our DOT subset can express numbered ports** (DOT ports are rejected,
-§5.2a of the task), so the joint code would never run (see DESIGN.md,
+DESIGN.md §9), so the joint code would never run (see DESIGN.md,
 "Joints").
 
 ---
@@ -767,7 +767,7 @@ Found by reading and by 30 random graphs with `PERL_HASH_SEED=0`, of which
 
 ## 12. Every order dependency, and the order we use
 
-Our rule (task §3): every node, edge and group has an **index**, its
+Our rule: every node, edge and group has an **index**, its
 position in `Model` (SEAM.md §2: first appearance after expanding each
 edge statement, tails outer, heads inner; the same for Mermaid and DOT
 when they list the same statements in the same order).
@@ -811,7 +811,7 @@ by `x`, `y`), `_astar_boundaries` (min/max), the side orders of
 
 **Consequence:** with these orders, a Go layout cannot reproduce a
 Graph::Easy drawing byte for byte even with `PERL_HASH_SEED` fixed; the
-comparison in task §6 is visual, as the task says.
+comparison with Graph::Easy (`comparison.md`) is visual.
 
 ---
 
@@ -831,7 +831,7 @@ Behaviour we would carry over unchanged if we ported line by line. The
 | D7 | `Scout.pm:560`, `:1222` | the crossing penalty tests the parent cell, one step late; a crossing on the last cell is free | test the cell entered |
 | D8 | `Scout.pm:1373` | `S_E` bends are compared with flags, the others without, so a flagged `S_E` bend is never straightened | mask flags for all four |
 | D9 | `Scout.pm:1539` | `$a->[3] - $c->[3] ? -3 : 3` is always `-3`; in-place rewrite by index | rewrite on an explicit list of path steps |
-| D10 | `Scout.pm:1367`, `:211`, `:253` | label cell: first cell of a straight path, first horizontal cell of a bend path, the cell nearest the target for A*; none if the path has only corners and crossings, and then the label is lost | label placement as its own step (task §5.2.6), `label-unplaced` when impossible |
+| D10 | `Scout.pm:1367`, `:211`, `:253` | label cell: first cell of a straight path, first horizontal cell of a bend path, the cell nearest the target for A*; none if the path has only corners and crossings, and then the label is lost | label placement as its own step, `label-unplaced` when impossible |
 | D11 | `Scout.pm:1266`, `Path.pm:745` | A* exhausted returns `[]`, which `_trace_path` takes for a joint: success with no cells | distinguish; `edge-unroutable` |
 | D12 | `Layout.pm:809`–`:832` | a failed trace is dropped, not retried; after 16 failures the remaining queue (nodes too) is skipped; the result is only a warning | real backtracking, then diagnostics (DESIGN.md) |
 | D13 | `Grid.pm:44`–`:62` | `_balance_sizes` counts the index only over non-zero sizes, so with a zero before the smallest it grows the wrong column | index over all entries |
@@ -854,4 +854,4 @@ Behaviour we would carry over unchanged if we ported line by line. The
 | `t/chain.t` | chain building and merging | 38 | port |
 | `t/path.t` | `_path_is_clear` | 4 | port |
 | `t/layouter.t`, `t/layouter/*.txt` | whole layouts as text | 3 | reference drawings only |
-| `t/in/*.txt` (149), `t/in/dot/*.dot` (41), `t/txt/` (139 + 42 for DOT) | corpus | — | task §6 corpus; expected drawings are a visual reference |
+| `t/in/*.txt` (149), `t/in/dot/*.dot` (41), `t/txt/` (139 + 42 for DOT) | corpus | — | corpus 1 (DESIGN.md §12); expected drawings are a visual reference |

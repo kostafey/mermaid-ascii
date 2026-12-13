@@ -1,7 +1,7 @@
 # Diagnostics and exit codes
 
-What `mermaid-ascii` reports about a diagram besides drawing it (task §5.5,
-DESIGN.md §8). The `code` values and the fix names below are stable: a
+What `mermaid-ascii` reports about a diagram besides drawing it (DESIGN.md
+§8). The `code` values and the fix names below are stable: a
 program reading them may rely on them. A new one may be added; one is not
 renamed or given another meaning.
 

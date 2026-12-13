@@ -9,7 +9,7 @@ corpora (DESIGN.md §12) drawn by Graph::Easy 0.76 (`as_boxart`,
   what Mermaid cannot say (shapes, colours, ports, per-edge flow) and so
   may differ from what Graph::Easy draws.
 - **t/in/dot**, **skill**: both read the same DOT file.
-- **set 3**: Graph::Easy reads the DOT twin, the easy layout the Mermaid
+- **cases**: Graph::Easy reads the DOT twin, the easy layout the Mermaid
   file, at the width it asks for (`wide-lr`: 80 columns).
 
 Width and height are those of the drawing without trailing blanks. Bends
@@ -49,7 +49,7 @@ Not drawn by one of them:
 ## To look at
 
 The graphs where the easy drawing is more than 30% larger than
-Graph::Easy's, or has more crossings (task §6).
+Graph::Easy's, or has more crossings.
 
 | graph | Graph::Easy | easy | why |
 |---|---|---|---|
@@ -72,8 +72,8 @@ Graph::Easy's, or has more crossings (task §6).
 | [t/in 8_points](#tin-8_points) | 71×2 | 75×3 | 158% of the area |
 | [t/in 9_flow_south](#tin-9_flow_south) | 48×9 | 39×21 | 189% of the area |
 | [t/in/dot 2_linewidth](#tindot-2_linewidth) | 4×8 | 7×9 | 196% of the area |
-| [set 3 nested-subgraphs](#set-3-nested-subgraphs) | 35×47 | 38×57 | 131% of the area |
-| [set 3 wide-lr](#set-3-wide-lr) | 165×3 | 22×33 | 146% of the area |
+| [cases nested-subgraphs](#cases-nested-subgraphs) | 35×47 | 38×57 | 131% of the area |
+| [cases wide-lr](#cases-wide-lr) | 165×3 | 22×33 | 146% of the area |
 | [skill cluster](#skill-cluster) | 15×26 | 27×26 | 180% of the area |
 
 22 of 174 graphs.
@@ -252,20 +252,20 @@ Graph::Easy's, or has more crossings (task §6).
 | [t/in/dot 9_edge_styles](#tindot-9_edge_styles) | 15×27 | 0 | 0 | 0 | 15×27 | 0 | 0 | 0 |
 | [t/in/dot 9_stacking](#tindot-9_stacking) | 77×9 | 1 | 0 | 0 | 67×9 | 1 | 0 | 0 |
 | [t/in/dot 9_tree](#tindot-9_tree) | 24×15 | 1 | 0 | 0 | — | — | — | — |
-| [set 3 back-edges-2](#set-3-back-edges-2) | 36×21 | 4 | 0 | 0 | 24×21 | 4 | 0 | 0 |
-| [set 3 back-edges-3](#set-3-back-edges-3) | 50×21 | 6 | 0 | 0 | 32×21 | 6 | 0 | 0 |
-| [set 3 back-edges-5](#set-3-back-edges-5) | 40×30 | 11 | 0 | 0 | 24×30 | 11 | 0 | 0 |
-| [set 3 branching-3](#set-3-branching-3) | 76×15 | 0 | 0 | 0 | 70×15 | 0 | 0 | 0 |
-| [set 3 branching-4](#set-3-branching-4) | 54×27 | 1 | 0 | 0 | 50×24 | 3 | 0 | 0 |
-| [set 3 chain-15](#set-3-chain-15) | 7×87 | 0 | 0 | 0 | 7×87 | 0 | 0 | 0 |
-| [set 3 crossing](#set-3-crossing) | 33×21 | 1 | 1 | 0 | 33×15 | 5 | 1 | 0 |
-| [set 3 cyrillic](#set-3-cyrillic) | 56×26 | 2 | 0 | 0 | 53×26 | 3 | 0 | 0 |
-| [set 3 dense-self-loops](#set-3-dense-self-loops) | 51×38 | 19 | 5 | 1 | 29×37 | 18 | 3 | 1 |
-| [set 3 fan-in-diamond](#set-3-fan-in-diamond) | 55×21 | 1 | 0 | 0 | 55×24 | 2 | 0 | 0 |
-| [set 3 nested-subgraphs](#set-3-nested-subgraphs) | 35×47 | 1 | 0 | 0 | 38×57 | 7 | 0 | 0 |
-| [set 3 same-rank](#set-3-same-rank) | 40×15 | 2 | 0 | 0 | 35×21 | 2 | 0 | 0 |
-| [set 3 state-machine](#set-3-state-machine) | 70×17 | 13 | 1 | 0 | 46×17 | 11 | 0 | 0 |
-| [set 3 wide-lr](#set-3-wide-lr) | 165×3 | 0 | 0 | 0 | 22×33 | 0 | 0 | 0 |
+| [cases back-edges-2](#cases-back-edges-2) | 36×21 | 4 | 0 | 0 | 24×21 | 4 | 0 | 0 |
+| [cases back-edges-3](#cases-back-edges-3) | 50×21 | 6 | 0 | 0 | 32×21 | 6 | 0 | 0 |
+| [cases back-edges-5](#cases-back-edges-5) | 40×30 | 11 | 0 | 0 | 24×30 | 11 | 0 | 0 |
+| [cases branching-3](#cases-branching-3) | 76×15 | 0 | 0 | 0 | 70×15 | 0 | 0 | 0 |
+| [cases branching-4](#cases-branching-4) | 54×27 | 1 | 0 | 0 | 50×24 | 3 | 0 | 0 |
+| [cases chain-15](#cases-chain-15) | 7×87 | 0 | 0 | 0 | 7×87 | 0 | 0 | 0 |
+| [cases crossing](#cases-crossing) | 33×21 | 1 | 1 | 0 | 33×15 | 5 | 1 | 0 |
+| [cases cyrillic](#cases-cyrillic) | 56×26 | 2 | 0 | 0 | 53×26 | 3 | 0 | 0 |
+| [cases dense-self-loops](#cases-dense-self-loops) | 51×38 | 19 | 5 | 1 | 29×37 | 18 | 3 | 1 |
+| [cases fan-in-diamond](#cases-fan-in-diamond) | 55×21 | 1 | 0 | 0 | 55×24 | 2 | 0 | 0 |
+| [cases nested-subgraphs](#cases-nested-subgraphs) | 35×47 | 1 | 0 | 0 | 38×57 | 7 | 0 | 0 |
+| [cases same-rank](#cases-same-rank) | 40×15 | 2 | 0 | 0 | 35×21 | 2 | 0 | 0 |
+| [cases state-machine](#cases-state-machine) | 70×17 | 13 | 1 | 0 | 46×17 | 11 | 0 | 0 |
+| [cases wide-lr](#cases-wide-lr) | 165×3 | 0 | 0 | 0 | 22×33 | 0 | 0 | 0 |
 | [skill cluster](#skill-cluster) | 15×26 | 0 | 0 | 0 | 27×26 | 2 | 0 | 0 |
 | [skill deps](#skill-deps) | 34×27 | 7 | 2 | 0 | 27×29 | 8 | 1 | 0 |
 | [skill request](#skill-request) | 40×9 | 0 | 0 | 0 | 28×9 | 0 | 0 | 0 |
@@ -3476,8 +3476,8 @@ Left aligned label
 └──┘────┘────┘
 ```
 
-<a id="set-3-back-edges-2"></a>
-### set 3 back-edges-2
+<a id="cases-back-edges-2"></a>
+### cases back-edges-2
 
 ```text
              ┌──────────┐                         ┌────────┐
@@ -3503,8 +3503,8 @@ Left aligned label
              └──────────┘                         └────────┘
 ```
 
-<a id="set-3-back-edges-3"></a>
-### set 3 back-edges-3
+<a id="cases-back-edges-3"></a>
+### cases back-edges-3
 
 ```text
       conflict        ┌──────────┐                                 ┌──────────┐
@@ -3530,8 +3530,8 @@ Left aligned label
                       └──────────┘                                 └──────────┘
 ```
 
-<a id="set-3-back-edges-5"></a>
-### set 3 back-edges-5
+<a id="cases-back-edges-5"></a>
+### cases back-edges-5
 
 ```text
                         new scope                         new scope
@@ -3566,8 +3566,8 @@ Left aligned label
              └────────┘                             └────────┘
 ```
 
-<a id="set-3-branching-3"></a>
-### set 3 branching-3
+<a id="cases-branching-3"></a>
+### cases branching-3
 
 ```text
 ┌─────────┐  ok   ┌─────────┐  no token   ┌─────────┐                             ┌────────┐ locked ┌─────────┐ no token ┌─────────┐
@@ -3587,8 +3587,8 @@ Left aligned label
                                           └─────────┘                                                                    └─────────┘
 ```
 
-<a id="set-3-branching-4"></a>
-### set 3 branching-4
+<a id="cases-branching-4"></a>
+### cases branching-4
 
 ```text
 ┌────────┐  fail    ┌───────────┐                                                     red
@@ -3620,8 +3620,8 @@ Left aligned label
                     └───────────┘
 ```
 
-<a id="set-3-chain-15"></a>
-### set 3 chain-15
+<a id="cases-chain-15"></a>
+### cases chain-15
 
 ```text
 ┌─────┐      ┌─────┐
@@ -3713,8 +3713,8 @@ Left aligned label
 └─────┘      └─────┘
 ```
 
-<a id="set-3-crossing"></a>
-### set 3 crossing
+<a id="cases-crossing"></a>
+### cases crossing
 
 ```text
 ┌────┐     ┌───────┐     ┌──────┐      ┌────┐     ┌───────┐     ┌──────┐
@@ -3740,8 +3740,8 @@ Left aligned label
                          └──────┘
 ```
 
-<a id="set-3-cyrillic"></a>
-### set 3 cyrillic
+<a id="cases-cyrillic"></a>
+### cases cyrillic
 
 ```text
 ┌───────┐  отменён     ┌────────────────┐                     ┌───────┐ отменён ┌─────────────┐
@@ -3772,8 +3772,8 @@ Left aligned label
                      └−−−−−−−−−−−−−−−−−−−−┘                     └─────────────────────────────────────────────────┘
 ```
 
-<a id="set-3-dense-self-loops"></a>
-### set 3 dense-self-loops
+<a id="cases-dense-self-loops"></a>
+### cases dense-self-loops
 
 ```text
                                                          ┌────────────────────┐
@@ -3816,8 +3816,8 @@ Left aligned label
             └─────────────────────────────────────┘
 ```
 
-<a id="set-3-fan-in-diamond"></a>
-### set 3 fan-in-diamond
+<a id="cases-fan-in-diamond"></a>
+### cases fan-in-diamond
 
 ```text
                  ┌─────────┐┌────────┐                       ┌───────┐
@@ -3846,8 +3846,8 @@ Left aligned label
                                                                                             └─────────┘
 ```
 
-<a id="set-3-nested-subgraphs"></a>
-### set 3 nested-subgraphs
+<a id="cases-nested-subgraphs"></a>
+### cases nested-subgraphs
 
 To look at: 131% of the area.
 
@@ -3911,8 +3911,8 @@ To look at: 131% of the area.
                                          └────────┘
 ```
 
-<a id="set-3-same-rank"></a>
-### set 3 same-rank
+<a id="cases-same-rank"></a>
+### cases same-rank
 
 ```text
                  ┌───────┐     ┌───────┐                    ┌───────┐
@@ -3938,8 +3938,8 @@ To look at: 131% of the area.
                                                             └───────┘
 ```
 
-<a id="set-3-state-machine"></a>
-### set 3 state-machine
+<a id="cases-state-machine"></a>
+### cases state-machine
 
 ```text
                                resume                                                             reset
@@ -3961,8 +3961,8 @@ To look at: 131% of the area.
                     └──────┘                                                                                   └─────┘
 ```
 
-<a id="set-3-wide-lr"></a>
-### set 3 wide-lr
+<a id="cases-wide-lr"></a>
+### cases wide-lr
 
 To look at: 146% of the area.
 

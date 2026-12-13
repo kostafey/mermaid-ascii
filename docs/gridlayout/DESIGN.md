@@ -37,7 +37,7 @@ Inside `pkg/gridlayout`, one file per phase of ALGORITHM.md:
 | `place.go` | node placement, hints | §6 |
 | `route.go`, `astar.go`, `heap.go` | shortcuts, self-loops, A* | §7 |
 | `straighten.go` | straightening | §8 |
-| `label.go` | edge label cells | new (task §5.2.6) |
+| `label.go` | edge label cells | new |
 | `group.go` | group blocks | replaces §10 |
 | `size.go` | grid cells to character cells → `Placed` | §11.1 |
 | `compact.go` | squeezing `Placed` | new (§3.10) |
@@ -170,7 +170,7 @@ share a position only as a `Crossing` (perpendicular straight segments) or
 a `Joint`. A `Segment` with one side is the end of a line on a box border;
 an `UnderLabel` cell is a straight position covered by the edge's own label
 text (a label inside a vertical line, §3.8). These are the facts the
-checker verifies (task §6).
+checker (`pkg/gridlayout/verify`) verifies.
 
 ## 3. The engine, phase by phase
 
@@ -183,10 +183,10 @@ is a function over the records; none reads source text.
 As Graph::Easy `_grow` (ALGORITHM.md §1): a node with four or more edge
 ends grows to a multi-cell block, so that every edge gets its own port.
 Without this a node with a fan-out of four or more cannot be routed, and
-fan-out is the shape the task is about. The `rows`/`columns` attributes
-are not ported (neither syntax has them). **Decided (§13 Q1):** the task
-lists "multi-cell nodes" as out of scope; the automatic growth stays and
-only the user-set sizes are dropped. A node with edges routed late, across
+fan-out is a shape this layout is for. The `rows`/`columns` attributes
+are not ported (neither syntax has them). **Decided (§13 Q1):**
+multi-cell nodes set by the user are out of scope; the automatic growth
+stays and only the user-set sizes are dropped. A node with edges routed late, across
 a group frame (§5), keeps one free port beyond its ends.
 
 ### 3.2 Ranks
@@ -358,7 +358,7 @@ one the label width and lines + 2 rows.
 
 A label is never drawn over a line or another label because its cells are
 reserved in the grid like any other piece, and sizing makes the cell big
-enough (§3.9). The checker verifies it (task §6).
+enough (§3.9). The checker verifies it.
 
 ### 3.9 Sizing: grid cells to character cells
 
@@ -473,8 +473,8 @@ wrong, which is how classic's label defect arises (SEAM.md §1).
 ## 5. Groups (`subgraph`)
 
 Graph::Easy adds groups after placement and gets irregular outlines that
-can contain other nodes (ALGORITHM.md §10, D14). The task asks for a
-rectangle "containing exactly its members", so groups take part in
+can contain other nodes (ALGORITHM.md §10, D14). Here a group is a
+rectangle containing exactly its members, so groups take part in
 placement:
 
 1. **Inside out.** Each group, innermost first, is laid out on its own with
@@ -568,7 +568,7 @@ node ids are resolved against `Model.Nodes`. An unknown id is a
 
 ### 6.3 From DOT
 
-As the task specifies: `{ rank=same; A; B; C }` (also in an anonymous or
+`{ rank=same; A; B; C }` (also in an anonymous or
 non-cluster `subgraph`) gives a `RankSet` and an `Order` in writing order;
 `rank=min|source` and `rank=max|sink` give `First`/`Last`; an edge with
 `constraint=false` gets `Constraint=false`; an edge with `style=invis`
@@ -637,7 +637,7 @@ As built (`hints.go`):
   (430 of 504 kept, the checker passing on all), DOT end to end with
   `--verify` for every `rank` value, an invisible edge and
   `constraint=false` (`pkg/dot` `TestRankHints`), and the twin
-  `same-rank.mmd`/`.dot` in set 3, drawn byte-identical.
+  `same-rank.mmd`/`.dot` in corpus 3, drawn byte-identical.
 
 ## 7. Width (`--max-width`)
 
@@ -667,16 +667,16 @@ is passed over, so labels are not wrapped for nothing. Only the steps
 that shaped the drawing returned are reported: when TB fits after LR did
 not, the LR steps tried are not. The `width` warning suggests
 `shorten-label` for the widest node label when it takes a third of the
-width asked for, else `split-diagram`. Set 3's `wide-lr`, 151 columns as
+width asked for, else `split-diagram`. Corpus 3's `wide-lr`, 151 columns as
 it is, carries `%% max-width: 80` for the corpus test and is drawn top to
 bottom, 22 columns; `TestSameAsMermaid` compares the DOT and Mermaid
-drawings of set 3 also at 80 columns.
+drawings of corpus 3 also at 80 columns.
 
 ## 8. Diagnostics, exit codes, timeout
 
 `[]graphmodel.Diagnostic` from every phase; `pkg/render` turns them into
-text lines on stderr, or one JSON object with `--diagnostics json` (task
-§5.5). Codes (to be listed in `docs/gridlayout/DIAGNOSTICS.md`):
+text lines on stderr, or one JSON object with `--diagnostics json`.
+Codes (listed in `docs/gridlayout/DIAGNOSTICS.md`):
 
 | Code | Severity | Raised by |
 |---|---|---|
@@ -848,7 +848,7 @@ runs for the easy layout.
 | the attribute system (`Attributes.pm`, classes, inheritance) | `Model` carries the few properties the layout and drawing need |
 | HTML, SVG, GraphML, VCG, Graphviz output | text only |
 | `Layout/Force.pm` | not implemented in Graph::Easy either (`Layout.pm:498`) |
-| shapes other than the box | the task keeps rectangles |
+| shapes other than the box | every node is a rectangle |
 | user-sized multi-cell nodes (`rows`, `columns`) | no syntax for them; automatic growth is kept (§3.1) |
 | relative placement (`origin`, `offset`, node clusters) | no syntax for them |
 | autosplit nodes, records | rejected in DOT; no Mermaid syntax |
@@ -860,11 +860,14 @@ runs for the easy layout.
 
 ## 12. Testing hooks
 
-- `verify.Check(Model, Placed, text) []Problem`: the property list of task
-  §6; used by every layout test and by `--verify`.
+- `verify.Check(Model, Placed, text) []Problem`: the properties of a
+  correct drawing (every node boxed, every edge a connected path from
+  border to border, labels complete and clear, heads where the model puts
+  them, groups holding exactly their members, the text agreeing with
+  `Placed`); used by every layout test and by `--verify`.
 - Phase-level tests port `t/heap.t`, `t/astar.t`, `t/chain.t`, `t/layout.t`,
   `t/path.t` (ALGORITHM.md §14).
-- Reference comparison (task §6, not a test):
+- Reference comparison (not a test):
   `scripts/compare-graph-easy.sh` runs `scripts/compare-graph-easy`, which
   draws every graph of the corpora with Graph::Easy (through
   `scripts/graph-easy-boxart.pl`, `PERL_HASH_SEED=0`, counting bends,
@@ -877,12 +880,12 @@ runs for the easy layout.
   area, with 8 crossings to 16 and 315 bends to 292; 22 are listed to
   look at.
 - Determinism: the no-map-range test (§2.1), and every corpus graph laid
-  out twice in one test with byte comparison; the 20-run check of task §8
+  out twice in one test with byte comparison; the check over 20 runs
   is `scripts/determinism.sh [RUNS]`: 201 Mermaid and DOT files of the
   corpora, each drawn in Unicode, in ASCII and at `--max-width 80` with
   the JSON diagnostics, by a new process every run (about 100 seconds
   for 20 runs).
-- Corpus 1 (task §6): Graph::Easy's `t/in/*.txt` converted to Mermaid by
+- Corpus 1: Graph::Easy's `t/in/*.txt` converted to Mermaid by
   `scripts/graph-easy-to-mermaid.pl`, which reads each graph with
   Graph::Easy itself, into `pkg/gridlayout/testdata/graph-easy/`: 128
   graphs, 21 left out with the reason in `skipped.txt` (multi-celled
@@ -891,12 +894,18 @@ runs for the easy layout.
   labelled self-loops, and the test pins them by name. `t/in/dot` is
   read as DOT in `pkg/dot` (§9.2). Golden files (`NAME.golden`, Unicode)
   are a regression guard only; `UPDATE_GOLDEN=1` rewrites them.
-- Corpus 3: `pkg/gridlayout/testdata/cases/*.mmd`, the list of task §6,
-  plus a dense graph with two labelled self-loops, the case where
+- Corpus 2: every graph fixture of `pkg/graph/testdata/`
+  (`TestUpstreamFixtures`), through the checker.
+- Corpus 3: `pkg/gridlayout/testdata/cases/*.mmd`: branching three and
+  four levels deep with labels, two, three and five back edges, a state
+  machine with self-loops, fan-in and a diamond with labels, a chain of
+  15, nested subgraphs, Cyrillic labels, edges crossing between branches,
+  a graph that needs `--max-width 80`; also a dense graph with two
+  labelled self-loops, the case where
   graph-easy loses edges, and `same-rank`, a hint in both syntaxes; each
   has its DOT twin in `pkg/dot/testdata/cases/`, and `pkg/dot`'s
-  `TestSameAsMermaid` requires the two drawings to be byte-identical
-  (task §8), with the Mermaid hints read as `pkg/render` reads them, at
+  `TestSameAsMermaid` requires the two drawings to be byte-identical,
+  with the Mermaid hints read as `pkg/render` reads them, at
   the natural width and at 80 columns. The dense graph loses
   1 of 14 edges, pinned by name: a labelled self-loop whose node has
   neither its top nor its bottom free. Mermaid puts into a `subgraph` only
@@ -910,14 +919,14 @@ Proposed in step 2; the user accepted every proposal as written on
 
 | # | Question | Decision |
 |---|---|---|
-| Q1 | The task puts multi-cell nodes out of scope, but Graph::Easy grows every node with ≥ 4 edges into one; without it fan-out ≥ 4 cannot be routed | keep automatic growth, drop `rows`/`columns` |
+| Q1 | Multi-cell nodes are out of scope, but Graph::Easy grows every node with ≥ 4 edges into one; without it fan-out ≥ 4 cannot be routed | keep automatic growth, drop `rows`/`columns` |
 | Q2 | Ranks: keep Graph::Easy's depth-first quirk (D1) or rank by longest path | longest path: needed by `@same-rank`/`rank=min|max`, and nothing visible relies on the quirk |
 | Q3 | A*: keep "first path found" (D5) or relax properly | relax properly; layouts are judged by properties, and the cheaper path has fewer crossings and bends |
 | Q4 | Joints: Graph::Easy makes them only from numbered ports, which we cannot express | no joints in v1; keep the cell kind for later bundling |
 | Q5 | Groups: Graph::Easy's irregular group areas (D14) cannot satisfy "a rectangle containing exactly its members" | inside-out block layout (§5) |
-| Q6 | DOT `label` on the graph: the task says a caption under the drawing; graph-easy and the skill draw it as a title above, and upstream prints a Mermaid frontmatter title above | above, as a title, for one behaviour across syntaxes |
-| Q7 | The skill's DOT section and the task differ: graph-easy frames a named non-`cluster` subgraph, draws `shape=record`, `style=rounded`, `arrowhead=empty|vee|dot`; the task groups nothing for non-cluster subgraphs and rejects records | follow the task: non-cluster subgraphs group nothing, records rejected, the other attributes ignored with `info` |
+| Q6 | DOT `label` on the graph: first planned as a caption under the drawing; graph-easy and the skill draw it as a title above, and upstream prints a Mermaid frontmatter title above | above, as a title, for one behaviour across syntaxes |
+| Q7 | The skill's DOT section and the planned subset differ: graph-easy frames a named non-`cluster` subgraph, draws `shape=record`, `style=rounded`, `arrowhead=empty|vee|dot`; the subset groups nothing for non-cluster subgraphs, as Graphviz, and rejects records | follow the subset: non-cluster subgraphs group nothing, records rejected, the other attributes ignored with `info` |
 | Q8 | DOT `style=invis` on a node (render.py rejects it) | `rejected` (exit 3) with the fix "leave the node out" |
 | Q9 | SPDX header on the seam's new files, written before the licence change | MIT, so the seam stays offerable upstream; GPL-2.0-or-later from the licence commit on |
 | Q10 | Where edge label text goes: Graph::Easy puts it beside the line (above a horizontal, right of a vertical); classic puts it in the line | above horizontal pieces, in vertical ones (§3.8): each is the compact choice for its axis |
-| Q11 | The look: Graph::Easy keeps node borders whole and leaves a gap before horizontal lines; classic draws junctions on the border | classic's look (§4), since the task keeps upstream's character drawing |
+| Q11 | The look: Graph::Easy keeps node borders whole and leaves a gap before horizontal lines; classic draws junctions on the border | classic's look (§4), so that both layouts draw alike |
