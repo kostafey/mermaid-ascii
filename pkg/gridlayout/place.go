@@ -91,6 +91,30 @@ func (g *engine) clearAround(n int, pos Coord) bool {
 	return true
 }
 
+// linked reports whether node n is joined to a node already placed, by
+// edges either way.
+func (g *engine) linked(n int) bool {
+	seen := make([]bool, len(g.nodes))
+	seen[n] = true
+	stack := []int{n}
+	for len(stack) > 0 {
+		v := stack[len(stack)-1]
+		stack = stack[:len(stack)-1]
+		if v != n && g.nodes[v].placed {
+			return true
+		}
+		for _, e := range g.incident[v] {
+			for _, w := range [2]int{g.m.Edges[e].From, g.m.Edges[e].To} {
+				if !seen[w] {
+					seen[w] = true
+					stack = append(stack, w)
+				}
+			}
+		}
+	}
+	return false
+}
+
 // fits is _do_place's test: every cell of n at pos is free.
 func (g *engine) fits(n int, pos Coord) bool {
 	for dy := 0; dy < g.nodes[n].cy; dy++ {
@@ -212,21 +236,31 @@ func (g *engine) findNodePlace(n, parent int) (Coord, int) {
 		return found, viable
 	}
 
-	// Down the column of the first predecessor, or column 0 (D4: the
-	// column Graph::Easy computes from the rank is overwritten).
-	col := 0
-	if len(pre) > 0 {
-		col = g.nodes[pre[0]].pos.X
+	// Down the column of the first predecessor (D4: the column Graph::Easy
+	// computes from the rank is overwritten), or without one down column 0.
+	// That is the first rank when the flow is east or west; when it is
+	// south or north, it is along the flow, and a second source of a
+	// graph had its chain placed under the first one's, to read as one
+	// chain. So a node joined to one placed goes across the flow on the
+	// first rank, row 0 then; a part of the graph joined to nothing placed
+	// still goes down column 0, under the others.
+	at := func(k int) Coord { return Coord{0, k} }
+	switch {
+	case len(pre) > 0:
+		col := g.nodes[pre[0]].pos.X
+		at = func(k int) Coord { return Coord{col, k} }
+	case g.linked(n):
+		at = func(k int) Coord { return g.atFlow(0, k) }
 	}
-	y := 0
-	for g.occupied(Coord{col, y}) {
-		y += 2
+	k := 0
+	for g.occupied(at(k)) {
+		k += 2
 	}
-	if g.occupied(Coord{col, y - 1}) {
-		y++
+	if g.occupied(at(k - 1)) {
+		k++
 	}
-	for ; ; y += 2 {
-		c := Coord{col, y}
+	for ; ; k += 2 {
+		c := at(k)
 		if seen[c] || !g.fits(n, c) || !g.clearAround(n, c) {
 			continue
 		}

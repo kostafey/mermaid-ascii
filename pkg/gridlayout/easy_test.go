@@ -200,6 +200,35 @@ func TestEasySmall(t *testing.T) {
 +---------+   |   
 |    B    |---+   
 +---------+       `},
+		// Two sources top to bottom: the second chain starts beside the
+		// first on the first rank, not under it (M, P, D, Q, X in one
+		// column read as one chain).
+		{"two sources top to bottom", graphmodel.Model{
+			Direction: graphmodel.TB,
+			Nodes: []graphmodel.Node{
+				{ID: "M", Label: []string{"M"}}, {ID: "P", Label: []string{"P"}}, {ID: "X", Label: []string{"X"}},
+				{ID: "D", Label: []string{"D"}}, {ID: "Q", Label: []string{"Q"}},
+			},
+			Edges: []graphmodel.Edge{
+				{From: 0, To: 1, Head: graphmodel.HeadArrow}, {From: 1, To: 2, Head: graphmodel.HeadArrow},
+				{From: 3, To: 4, Head: graphmodel.HeadArrow}, {From: 4, To: 2, Head: graphmodel.HeadArrow},
+			},
+		}, `
++---+     +---+
+| M |     | D |
++---+     +---+
+  |         |  
+  |         |  
+  v         v  
++---+     +---+
+| P |     | Q |
++---+     +---+
+  |         |  
+  |         |  
+  |         v  
+  |       +---+
+  +------>| X |
+          +---+`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			p, _ := gridlayout.Easy{}.Place(tc.m, options)

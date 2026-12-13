@@ -263,6 +263,16 @@ additions:
 - **Candidates are a list** built once per call: user-rank/hint positions,
   chained positions, `(0,0)`, near predecessors and successors, then the
   fallback column walk. `try` skips that many *positions* (D2).
+- **The fallback walk** goes down the column of the first predecessor,
+  or without one down column 0, as in Graph::Easy, whatever the flow.
+  Top to bottom that is along the flow, and the chains of several
+  sources of one graph came out one under the other (`a -> x -> m`,
+  `b -> y -> m` as a, x, b, y, m in one column), which reads as one
+  chain. So a node without a predecessor that edges join to a node
+  already placed goes across the flow on the first rank: along row 0
+  when the flow is south or north, down column 0 (as before) when it is
+  east or west. A part of the graph joined to nothing placed still goes
+  down column 0, under the others, as in Graph::Easy.
 - **Hints** (§6) filter and order the list; the fallback walk respects the
   rank coordinate of a node with a same-rank hint.
 - **Group blocks** (§5): a node outside a group cannot be placed inside the
