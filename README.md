@@ -7,8 +7,10 @@ Render mermaid diagrams in your terminal:
 This is a fork of [mermaid-ascii](https://github.com/AlexanderGrooff/mermaid-ascii)
 that adds a second layout for graphs, `easy`, translated from Perl's
 [Graph::Easy](https://metacpan.org/dist/Graph-Easy) 0.76, and DOT as a
-second input syntax. Upstream's layout stays the default as `classic`;
-sequence and ER diagrams are drawn as upstream draws them.
+second input syntax. `easy` is the default; upstream's layout is
+`--layout classic` (or `MERMAID_ASCII_LAYOUT=classic`), and sequence and
+ER diagrams are drawn as upstream draws them. The examples after this
+section are upstream's, drawn by `classic`.
 
 **Licence.** Graph::Easy is under the GPL, so the fork as a whole is under
 the GNU GPL, version 2 or later (`LICENSE`). Files from upstream keep the
@@ -31,7 +33,7 @@ What `easy` does differently from `classic`:
 - It squeezes the drawing: frames hug their content, no blank margins.
 
 ```bash
-$ mermaid-ascii --layout easy -f flow.mermaid    # or MERMAID_ASCII_LAYOUT=easy
+$ mermaid-ascii -f flow.mermaid                  # easy; --layout classic for upstream's
 $ cat deps.dot
 digraph {
   a -> b -> c
@@ -583,7 +585,7 @@ Flags:
   -f, --file string          Mermaid or DOT file to parse (use '-' for stdin)
       --from string          Input syntax: mermaid, dot or auto (default "auto")
   -h, --help                 help for mermaid-ascii
-      --layout string        Graph layout: classic or easy (default $MERMAID_ASCII_LAYOUT, else classic; DOT is always easy)
+      --layout string        Graph layout: classic or easy (default $MERMAID_ASCII_LAYOUT, else easy; DOT is always easy)
       --max-width string     Maximum graph width in terminal columns (positive number or auto)
   -x, --paddingX int         Horizontal space between nodes (default 5)
   -y, --paddingY int         Vertical space between nodes; the easy layout uses 3 unless given (default 5)

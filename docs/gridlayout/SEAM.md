@@ -364,6 +364,9 @@ something, so the seam adds no user-visible option that does nothing.
 
 - `cmd/root.go` sets `config.Layout` from `--layout`, defaulting to
   `MERMAID_ASCII_LAYOUT` and then to `classic` (added later, see above).
+  After acceptance (task §8) the last default became `easy`; the library's
+  `diagram.DefaultConfig` still means `classic`, so upstream's tests are
+  unchanged.
 - `pkg/render` is where `--from mermaid|dot|auto` (§5.2a) will hook in, before
   `DiagramFactory`. Today `DiagramFactory` sends anything unrecognised to the
   graph parser, and a DOT `graph G {` would reach it as a Mermaid `graph` line

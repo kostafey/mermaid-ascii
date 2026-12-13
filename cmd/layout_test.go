@@ -13,7 +13,8 @@ func TestChooseLayout(t *testing.T) {
 		from, input string
 		want        string
 	}{
-		{"nothing set", false, "", "", "auto", mermaid, ""},
+		{"nothing set", false, "", "", "auto", mermaid, "easy"},
+		{"the environment asks for classic", false, "", "classic", "auto", mermaid, "classic"},
 		{"the environment", false, "", "easy", "auto", mermaid, "easy"},
 		{"the flag over the environment", true, "classic", "easy", "auto", mermaid, "classic"},
 		{"DOT ignores the environment", false, "", "classic", "auto", dotSrc, ""},

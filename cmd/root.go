@@ -111,17 +111,19 @@ var rootCmd = &cobra.Command{
 }
 
 // chooseLayout is the layout to use: --layout when given, else the
-// environment's default, else classic. DOT is drawn only by the easy
-// layout, so a default does not apply to it; --layout classic with DOT is
-// refused by the renderer.
+// environment's default, else easy. DOT is drawn only by the easy layout,
+// so a default does not apply to it; --layout classic with DOT is refused
+// by the renderer.
 func chooseLayout(given bool, flag, env, from, input string) string {
-	if given {
+	switch {
+	case given:
 		return flag
-	}
-	if from == "dot" || (from == "auto" || from == "") && render.DetectSyntax(input) == "dot" {
+	case from == "dot" || (from == "auto" || from == "") && render.DetectSyntax(input) == "dot":
 		return ""
+	case env != "":
+		return env
 	}
-	return env
+	return "easy"
 }
 
 // Execute adds all child commands to the root command and sets flags appropriately.
@@ -168,7 +170,7 @@ func init() {
 	rootCmd.PersistentFlags().IntVarP(&paddingBetweenY, "paddingY", "y", paddingBetweenY, "Vertical space between nodes; the easy layout uses 3 unless given")
 	rootCmd.PersistentFlags().IntVarP(&boxBorderPadding, "borderPadding", "p", boxBorderPadding, "Padding between text and border")
 	rootCmd.PersistentFlags().StringVar(&maxWidth, "max-width", "", "Maximum graph width in terminal columns (positive number or auto)")
-	rootCmd.PersistentFlags().StringVar(&layoutName, "layout", "", "Graph layout: classic or easy (default $"+layoutEnv+", else classic; DOT is always easy)")
+	rootCmd.PersistentFlags().StringVar(&layoutName, "layout", "", "Graph layout: classic or easy (default $"+layoutEnv+", else easy; DOT is always easy)")
 	rootCmd.PersistentFlags().StringVar(&fromSyntax, "from", fromSyntax, "Input syntax: mermaid, dot or auto")
 	rootCmd.PersistentFlags().StringVar(&diagnosticsFormat, "diagnostics", diagnosticsFormat, "Diagnostics on stderr: text, one per line, or json, one object")
 	rootCmd.PersistentFlags().BoolVar(&partial, "partial", false, "Print the drawing even when an edge or label is missing from it (exit 4)")
