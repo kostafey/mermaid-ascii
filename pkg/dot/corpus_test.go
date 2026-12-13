@@ -298,12 +298,16 @@ func TestSameAsMermaid(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			for _, ascii := range []bool{false, true} {
-				fromDOT, _ := gridlayout.Easy{}.Place(g.Model, drawOptions)
-				fromMermaid, _ := gridlayout.Easy{}.Place(p.Model(), drawOptions)
-				a, b := gridlayout.Draw(g.Model, fromDOT, ascii), gridlayout.Draw(p.Model(), fromMermaid, ascii)
-				if a != b {
-					t.Fatalf("ascii=%v: DOT and Mermaid draw differently\nDOT:\n%s\nMermaid:\n%s", ascii, a, b)
+			narrow := drawOptions
+			narrow.MaxWidth = 80 // what set 3 asks of wide-lr
+			for _, o := range []graphmodel.Options{drawOptions, narrow} {
+				dm, fromDOT, _ := gridlayout.Easy{}.Fit(g.Model, o)
+				mm, fromMermaid, _ := gridlayout.Easy{}.Fit(p.Model(), o)
+				for _, ascii := range []bool{false, true} {
+					a, b := gridlayout.Draw(dm, fromDOT, ascii), gridlayout.Draw(mm, fromMermaid, ascii)
+					if a != b {
+						t.Fatalf("max-width %d, ascii=%v: DOT and Mermaid draw differently\nDOT:\n%s\nMermaid:\n%s", o.MaxWidth, ascii, a, b)
+					}
 				}
 			}
 		})

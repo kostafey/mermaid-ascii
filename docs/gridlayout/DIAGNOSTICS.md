@@ -65,8 +65,8 @@ upstream's: 0, or 1 with a `classic` error.
 | `edge-unroutable` | error | 4 | The layout found no path for an edge; the edge is not drawn. `subject.edge` names it. |
 | `label-unplaced` | error | 4 | An edge's path has no straight piece for its label; the edge is drawn, its label is not. |
 | `timeout` | error | 4 | The easy layout did not finish within `--timeout` seconds (default 10); the edges not routed by then are counted in the message, not reported one by one. |
-| `width-step` | info | | A step taken to fit `--max-width` (classic: compact spacing). |
-| `width` | warning | | The drawing is wider than `--max-width`. |
+| `width-step` | info | | A step that shaped the drawing to fit `--max-width`: smaller spacing, a node label wrapped, the direction turned from LR (RL) to TB (BT); the message ends with the width reached. Classic: compact spacing. |
+| `width` | warning | | The drawing is wider than `--max-width` after every step; the narrowest one is drawn, exit 0. |
 | `verify` | error | 2 | With `--verify`, the checker (`pkg/gridlayout/verify`) finds the drawing wrong: a fault of the layout. What it finds about an edge or label already reported is left out. |
 | `internal` | error | 2 | A panic, recovered. |
 
@@ -77,7 +77,8 @@ helps. `<node>` is a node id, `<edge>` is `From->To`.
 
 | Fix | Suggested with | Change |
 |---|---|---|
-| `split-diagram` | `edge-unroutable` at a node with five or more edges, `too-many-nodes`, `timeout` | draw the diagram as several |
+| `split-diagram` | `edge-unroutable` at a node with five or more edges, `too-many-nodes`, `timeout`, `width` when no label is to blame | draw the diagram as several |
+| `shorten-label:<node>` | `width`, when the widest node label takes more than a third of `--max-width` | shorten that label, or put spaces in it to wrap at |
 | `remove-self-loop:<node>` | `edge-unroutable` at a node that also has a self-loop | drop that self-loop, which takes two sides of the node |
 | `drop-edge-label:<edge>` | `label-unplaced`; `edge-unroutable` of a labelled self-loop, which may go only above or below its node | drop the label |
 | `layout:easy` | `rejected` for DOT with `--layout classic` | use `--layout easy`, or none |

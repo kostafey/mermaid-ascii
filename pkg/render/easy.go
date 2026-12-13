@@ -291,17 +291,10 @@ func layoutEasy(m graphmodel.Model, diags []graphmodel.Diagnostic, config *diagr
 		layout.Deadline = time.Now().Add(config.Timeout)
 	}
 	o := easyOptions(config)
-	p, found := layout.Place(m, o)
+	m, p, found := layout.Fit(m, o)
 	r.Diagnostics = append(r.Diagnostics, found...)
 	r.Output = gridlayout.Draw(m, p, config.UseAscii)
 	r.Width, r.Height = p.Width, p.Height
-
-	if config.MaxWidth > 0 && r.Width > config.MaxWidth {
-		r.Diagnostics = append(r.Diagnostics, graphmodel.Diagnostic{
-			Severity: graphmodel.Warning, Code: "width",
-			Message: fmt.Sprintf("the drawing is %d columns wide, more than --max-width %d", r.Width, config.MaxWidth),
-		})
-	}
 	if config.Verify {
 		r.Diagnostics = append(r.Diagnostics, checkDrawing(m, p, r.Output, found)...)
 	}

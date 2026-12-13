@@ -113,6 +113,13 @@ func TestRunEasy(t *testing.T) {
 			exit: ExitIncomplete, codes: []string{"error edge-unroutable 13"}},
 		{name: "out of time", src: string(dense), config: func(c *diagram.Config) { c.Timeout = time.Nanosecond },
 			exit: ExitIncomplete, codes: []string{"error timeout"}},
+		{name: "fitted to --max-width", src: "graph LR\nIngest[Ingest raw events] --> Normalize[Normalize schema]\n" +
+			"Normalize --> Enrich[Join user profiles]\nEnrich --> Warehouse[Data warehouse]",
+			config: func(c *diagram.Config) { c.MaxWidth = 40 },
+			exit:   ExitOK, codes: []string{"info width-step"}, drawn: "│ Ingest raw events  │"},
+		{name: "not fitted to --max-width", src: "graph LR\nA[an_unbreakable_label]",
+			config: func(c *diagram.Config) { c.MaxWidth = 10 },
+			exit:   ExitOK, codes: []string{"info width-step", "warning width"}},
 		{name: "sequence diagrams are upstream's", src: "sequenceDiagram\nA->>B: hi", exit: ExitOK, drawn: "hi"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

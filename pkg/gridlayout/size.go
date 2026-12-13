@@ -6,7 +6,6 @@
 package gridlayout
 
 import (
-	"fmt"
 	"slices"
 	"strings"
 	"time"
@@ -593,26 +592,12 @@ var _ graphmodel.Layout = Easy{}
 // Place lays m out and returns the placement in characters with the
 // diagnostics: an edge that cannot be routed or a label that cannot be
 // placed is reported, never dropped silently. An unrouted edge has no
-// cells in the placement.
+// cells in the placement. With o.MaxWidth set it is Fit, whose node labels
+// may be wrapped: a caller that checks the placement against the model
+// calls Fit, which returns the model drawn.
 func (l Easy) Place(m graphmodel.Model, o graphmodel.Options) (graphmodel.Placed, []graphmodel.Diagnostic) {
-	late := false
-	cancel := func() bool {
-		if !late && !l.Deadline.IsZero() && !time.Now().Before(l.Deadline) {
-			late = true
-		}
-		return late
-	}
-	g := layout(m, cancel)
-	diags := g.diagnostics()
-	if late {
-		diags = append(diags, graphmodel.Diagnostic{
-			Severity: graphmodel.Error,
-			Code:     "timeout",
-			Message:  fmt.Sprintf("the layout did not finish in time; %d edges are not routed", g.cancelled()),
-			Fixes:    []string{"split-diagram"},
-		})
-	}
-	return compact(m, g.size(o), o), diags
+	_, p, diags := l.Fit(m, o)
+	return p, diags
 }
 
 // layout lays m out on the grid; cancel, when it reports true, stops it.

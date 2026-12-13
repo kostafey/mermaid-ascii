@@ -44,7 +44,15 @@ func randomModel(rng *rand.Rand, n int, acyclic bool) graphmodel.Model {
 // an edge the layout reported as unroutable are expected.
 func check(t *testing.T, m graphmodel.Model) (text string, unroutedEdges, unplacedLabels int) {
 	t.Helper()
-	p, diags := gridlayout.Easy{}.Place(m, options)
+	return checkWith(t, m, options)
+}
+
+// checkWith is check with options o; with o.MaxWidth the model checked is
+// the one Fit returns.
+func checkWith(t *testing.T, m graphmodel.Model, o graphmodel.Options) (text string, unroutedEdges, unplacedLabels int) {
+	t.Helper()
+	given := m
+	m, p, diags := gridlayout.Easy{}.Fit(m, o)
 	unroutable, unlabelled := map[string]bool{}, map[string]bool{}
 	for _, d := range diags {
 		switch d.Code {
@@ -52,6 +60,7 @@ func check(t *testing.T, m graphmodel.Model) (text string, unroutedEdges, unplac
 			unroutable[d.Subject.Edge] = true
 		case "label-unplaced":
 			unlabelled[d.Subject.Edge] = true
+		case "width-step", "width":
 		default:
 			t.Errorf("unexpected diagnostic %v", d)
 		}
@@ -67,10 +76,10 @@ func check(t *testing.T, m graphmodel.Model) (text string, unroutedEdges, unplac
 			return text, len(unroutable), len(unlabelled)
 		}
 	}
-	if again, _ := (gridlayout.Easy{}).Place(m, options); gridlayout.Draw(m, again, false) != gridlayout.Draw(m, p, false) {
+	if again, _ := (gridlayout.Easy{}).Place(given, o); gridlayout.Draw(m, again, false) != gridlayout.Draw(m, p, false) {
 		t.Errorf("two runs differ")
 	}
-	if !gridlayout.Squeezes(m, options) {
+	if !gridlayout.Squeezes(m, o) {
 		t.Errorf("the squeeze gave up")
 	}
 	return text, len(unroutable), len(unlabelled)

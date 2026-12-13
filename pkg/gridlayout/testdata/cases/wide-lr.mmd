@@ -1,5 +1,6 @@
 %% A chain side by side with long labels: wider than 80 columns
 %% unless the width ladder (DESIGN.md §7) folds it.
+%% max-width: 80
 graph LR
     Ingest[Ingest raw events] -->|parse| Normalize[Normalize schema]
     Normalize -->|enrich| Enrich[Join user profiles]

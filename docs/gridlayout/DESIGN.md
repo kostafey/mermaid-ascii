@@ -611,6 +611,21 @@ The first that fits is drawn. Each step taken is an `info` diagnostic
 `width` warning giving the width reached. `--max-width auto` keeps
 upstream's meaning (terminal width, error if stdout is not a terminal).
 
+As built (`fit.go`): `Easy.Fit` returns the model drawn with the
+placement, since wrapped labels are part of it and the checker compares
+labels with the model; `Easy.Place` is `Fit` without it. The width is the
+squeezed drawing's (§3.10). In (c) the candidate is the node whose label
+has the widest line with a space, cut at the space that balances the two
+halves best; a wrap is kept only when the drawing narrows, else that node
+is passed over, so labels are not wrapped for nothing. Only the steps
+that shaped the drawing returned are reported: when TB fits after LR did
+not, the LR steps tried are not. The `width` warning suggests
+`shorten-label` for the widest node label when it takes a third of the
+width asked for, else `split-diagram`. Set 3's `wide-lr`, 151 columns as
+it is, carries `%% max-width: 80` for the corpus test and is drawn top to
+bottom, 22 columns; `TestSameAsMermaid` compares the DOT and Mermaid
+drawings of set 3 also at 80 columns.
+
 ## 8. Diagnostics, exit codes, timeout
 
 `[]graphmodel.Diagnostic` from every phase; `pkg/render` turns them into

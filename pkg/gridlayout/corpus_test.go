@@ -6,6 +6,7 @@ import (
 	"math/rand"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -129,10 +130,24 @@ func TestCases(t *testing.T) {
 	})
 }
 
+// maxWidth is the width a corpus file asks for in a "%% max-width: N"
+// line, 0 for none.
+func maxWidth(src string) int {
+	for _, line := range strings.Split(src, "\n") {
+		if v, ok := strings.CutPrefix(strings.TrimSpace(line), "%% max-width:"); ok {
+			if n, err := strconv.Atoi(strings.TrimSpace(v)); err == nil {
+				return n
+			}
+		}
+	}
+	return 0
+}
+
 // runCorpus lays out every NAME.mmd in dir and runs the checker on it.
 // The drawing is compared with NAME.golden, a regression guard only,
 // which UPDATE_GOLDEN=1 rewrites. A skipped.txt in dir lists files left
-// out, one "name<TAB>reason" a line.
+// out, one "name<TAB>reason" a line. A file with a line "%% max-width: N"
+// is laid out for that width and must fit it.
 func runCorpus(t *testing.T, dir string, lost map[string]loss) {
 	if skipped, err := os.ReadFile(filepath.Join(dir, "skipped.txt")); err == nil {
 		for _, line := range strings.Split(strings.TrimSpace(string(skipped)), "\n") {
@@ -158,7 +173,9 @@ func runCorpus(t *testing.T, dir string, lost map[string]loss) {
 				t.Fatal(err)
 			}
 			m := p.Model()
-			_, unrouted, unlabelled := check(t, m)
+			o := options
+			o.MaxWidth = maxWidth(string(src))
+			_, unrouted, unlabelled := checkWith(t, m, o)
 			edges += len(m.Edges)
 			unroutedEdges += unrouted
 			if want := lost[name]; unrouted != want.edges {
@@ -169,7 +186,10 @@ func runCorpus(t *testing.T, dir string, lost map[string]loss) {
 			if unlabelled > 0 {
 				t.Errorf("%d labels unplaced", unlabelled)
 			}
-			placed, _ := gridlayout.Easy{}.Place(m, options)
+			m, placed, _ := gridlayout.Easy{}.Fit(m, o)
+			if o.MaxWidth > 0 && placed.Width > o.MaxWidth {
+				t.Errorf("%d columns, more than the %d asked for", placed.Width, o.MaxWidth)
+			}
 			text := gridlayout.Draw(m, placed, false) + "\n"
 			golden := filepath.Join(dir, name+".golden")
 			if update {
