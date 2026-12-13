@@ -320,7 +320,7 @@ func (g *engine) pending(e int) []int {
 		pending[n] = nd.outer
 	}
 	for i, ed := range g.edges {
-		if i == e || ed.path != nil {
+		if i == e || ed.path != nil || ed.hidden {
 			continue
 		}
 		pending[ed.from]++

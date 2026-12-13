@@ -11,7 +11,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/AlexanderGrooff/mermaid-ascii/pkg/graph"
 	"github.com/AlexanderGrooff/mermaid-ascii/pkg/graphmodel"
 	"github.com/AlexanderGrooff/mermaid-ascii/pkg/gridlayout"
 	"github.com/AlexanderGrooff/mermaid-ascii/pkg/gridlayout/verify"
@@ -37,10 +36,9 @@ var graphEasyRejected = map[string]string{
 // graphEasyDiffers are the files Parse reads otherwise than Graph::Easy,
 // and why. Every other file must give the same lists.
 var graphEasyDiffers = map[string]string{
-	"3_node_label.dot":  `Graph::Easy keeps \E, \T and \H in an edge label until it draws it`,
-	"5_scope_atr.dot":   "Graph::Easy drops the edges a -> {b c d} when the subgraph has node [...]",
-	"9_back.dot":        "Graph::Easy turns 8 -> 5 [dir=back] into 5 -> 8; here it stays 8 -> 5 with the arrowhead at 8",
-	"9_edge_styles.dot": "Graph::Easy keeps the edge with style=invis; here it is left out, as Graphviz does not draw it",
+	"3_node_label.dot": `Graph::Easy keeps \E, \T and \H in an edge label until it draws it`,
+	"5_scope_atr.dot":  "Graph::Easy drops the edges a -> {b c d} when the subgraph has node [...]",
+	"9_back.dot":       "Graph::Easy turns 8 -> 5 [dir=back] into 5 -> 8; here it stays 8 -> 5 with the arrowhead at 8",
 }
 
 // lists writes a parsed graph as scripts/graph-easy-dot-lists.pl writes
@@ -265,49 +263,6 @@ func TestGraphEasyParserCases(t *testing.T) {
 			default:
 				if got := graphEasySummary(g.Model); got != want {
 					t.Errorf("got %q, Graph::Easy %q", got, want)
-				}
-			}
-		})
-	}
-}
-
-// TestSameAsMermaid draws each graph of task §6's set 3 from DOT
-// (testdata/cases) and from Mermaid (../gridlayout/testdata/cases): the
-// two drawings must be byte-identical (task §8).
-func TestSameAsMermaid(t *testing.T) {
-	files, err := filepath.Glob("testdata/cases/*.dot")
-	if err != nil || len(files) == 0 {
-		t.Fatalf("no cases: %v", err)
-	}
-	for _, path := range files {
-		name := strings.TrimSuffix(filepath.Base(path), ".dot")
-		t.Run(name, func(t *testing.T) {
-			src, err := os.ReadFile(path)
-			if err != nil {
-				t.Fatal(err)
-			}
-			g, _, err := Parse(string(src))
-			if err != nil {
-				t.Fatal(err)
-			}
-			mmd, err := os.ReadFile(filepath.Join("..", "gridlayout", "testdata", "cases", name+".mmd"))
-			if err != nil {
-				t.Fatal(err)
-			}
-			p, err := graph.Parse(string(mmd), "cli")
-			if err != nil {
-				t.Fatal(err)
-			}
-			narrow := drawOptions
-			narrow.MaxWidth = 80 // what set 3 asks of wide-lr
-			for _, o := range []graphmodel.Options{drawOptions, narrow} {
-				dm, fromDOT, _ := gridlayout.Easy{}.Fit(g.Model, o)
-				mm, fromMermaid, _ := gridlayout.Easy{}.Fit(p.Model(), o)
-				for _, ascii := range []bool{false, true} {
-					a, b := gridlayout.Draw(dm, fromDOT, ascii), gridlayout.Draw(mm, fromMermaid, ascii)
-					if a != b {
-						t.Fatalf("max-width %d, ascii=%v: DOT and Mermaid draw differently\nDOT:\n%s\nMermaid:\n%s", o.MaxWidth, ascii, a, b)
-					}
 				}
 			}
 		})

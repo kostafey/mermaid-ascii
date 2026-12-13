@@ -195,6 +195,7 @@ func layoutLevel(m graphmodel.Model, tree []groupInfo, in []int, gi int, cancel 
 		route = append(route, df && dt)
 	}
 
+	sub.Hints = localHints(m.Hints, func(n int) (int, bool) { l, ok := local[n]; return l, ok })
 	g := newEngine(sub)
 	g.cancel = cancel
 	seen := map[int]bool{} // lookup only: global edges in this level
@@ -216,7 +217,7 @@ func layoutLevel(m graphmodel.Model, tree []groupInfo, in []int, gi int, cancel 
 		nd.fixed, nd.cx, nd.cy = true, blocks[k].cx, blocks[k].cy
 	}
 	for le := range g.edges {
-		g.edges[le].route = route[le]
+		g.edges[le].route = route[le] && !g.edges[le].hidden
 	}
 	if len(sub.Edges) == 0 {
 		g.placeRow()
@@ -331,7 +332,7 @@ func layoutGroups(m graphmodel.Model, cancel func() bool) *engine {
 		g.run.failed[f.e] = f.err
 	}
 	for e := range g.edges {
-		if g.edges[e].path == nil && g.run.failed[e] == nil {
+		if g.edges[e].path == nil && g.run.failed[e] == nil && !g.edges[e].hidden {
 			g.run.failed[e] = g.traceInTime(e)
 		}
 	}
@@ -348,7 +349,7 @@ const maxRepairs = 16
 // when either fails, both stay as they were (DESIGN.md §5).
 func (g *engine) repair() {
 	for e := range g.edges {
-		if g.edges[e].path != nil || g.stopped() {
+		if g.edges[e].path != nil || g.edges[e].hidden || g.stopped() {
 			continue
 		}
 		for _, f := range g.blockers(e) {

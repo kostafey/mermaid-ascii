@@ -62,6 +62,7 @@ type edge struct {
 	bidirectional bool // drawn with heads at both ends: followed both ways by chains
 	constraint    bool // counted by ranks and followed by chains
 	route         bool // traced at this level; an edge into a group block is routed later (§5)
+	hidden        bool // counted for placement, never routed (DESIGN.md §6)
 	path          []piece
 }
 
@@ -85,8 +86,9 @@ func newEngine(m graphmodel.Model) *engine {
 			from:          e.From,
 			to:            e.To,
 			bidirectional: e.Tail != graphmodel.HeadNone,
-			constraint:    true,
-			route:         true,
+			constraint:    !e.NoConstraint,
+			route:         !e.Hidden,
+			hidden:        e.Hidden,
 		}
 		g.incident[e.From] = append(g.incident[e.From], i)
 		if e.To != e.From {

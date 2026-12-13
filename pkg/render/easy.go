@@ -99,6 +99,7 @@ func Run(input string, config *diagram.Config) (r Report) {
 			return syntaxReport(err, offset)
 		}
 		m, diags = screenMermaid(props.Model())
+		diags = append(diags, MermaidHints(body, &m)...)
 	}
 
 	r = layoutEasy(m, diags, config)
@@ -231,6 +232,67 @@ func screenMermaid(m graphmodel.Model) (graphmodel.Model, []graphmodel.Diagnosti
 		}
 	}
 	return dropNodes(m, drop), diags
+}
+
+var hintComment = regexp.MustCompile(`^%%\s*@(\S+)(.*)$`)
+
+// MermaidHints reads the placement hints in Mermaid comments into m
+// (DESIGN.md §6.2):
+//
+//	%% @same-rank A B C
+//	%% @beside X Y
+//	%% @order A B C
+//
+// A hint with an unknown name or node id, or too few nodes, is a
+// hint-ignored warning.
+func MermaidHints(src string, m *graphmodel.Model) []graphmodel.Diagnostic {
+	index := map[string]int{} // lookup only
+	for i, n := range m.Nodes {
+		index[n.ID] = i
+	}
+	var diags []graphmodel.Diagnostic
+	warn := func(line int, format string, args ...any) {
+		diags = append(diags, graphmodel.Diagnostic{
+			Severity: graphmodel.Warning, Code: "hint-ignored",
+			Subject: graphmodel.Subject{Line: line},
+			Message: fmt.Sprintf(format, args...),
+		})
+	}
+	for k, raw := range strings.Split(src, "\n") {
+		line := k + 1
+		match := hintComment.FindStringSubmatch(strings.TrimSpace(raw))
+		if match == nil {
+			continue
+		}
+		name, ids := match[1], strings.Fields(strings.ReplaceAll(match[2], ",", " "))
+		var nodes []int
+		known := true
+		for _, id := range ids {
+			n, ok := index[id]
+			if !ok {
+				warn(line, "@%s: there is no node %s", name, id)
+				known = false
+				continue
+			}
+			nodes = append(nodes, n)
+		}
+		switch {
+		case name != "same-rank" && name != "beside" && name != "order":
+			warn(line, "@%s is not a hint: use @same-rank, @beside or @order", name)
+		case !known:
+		case name == "beside" && len(nodes) != 2:
+			warn(line, "@beside takes two nodes, not %d", len(nodes))
+		case len(nodes) < 2:
+			warn(line, "@%s takes two nodes or more", name)
+		case name == "same-rank":
+			m.Hints.SameRank = append(m.Hints.SameRank, graphmodel.RankSet{Nodes: nodes, Line: line})
+		case name == "beside":
+			m.Hints.Beside = append(m.Hints.Beside, graphmodel.Pair{A: nodes[0], B: nodes[1], Line: line})
+		default:
+			m.Hints.Order = append(m.Hints.Order, graphmodel.NodeList{Nodes: nodes, Line: line})
+		}
+	}
+	return diags
 }
 
 // dropNodes leaves out the nodes marked, which have no edges.

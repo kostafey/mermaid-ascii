@@ -62,6 +62,7 @@ upstream's: 0, or 1 with a `classic` error.
 | `ignored-attribute` | info | | A DOT attribute outside the subset, once per name and kind (graph, node, edge). |
 | `number-split` | warning | | A DOT numeral running into letters, `123abc`, read as two ids, as Graphviz does. |
 | `node-in-two-clusters` | warning | | A DOT node mentioned in two clusters, neither inside the other: it stays in the first. |
+| `hint-ignored` | warning | | A placement hint not kept in the drawing, or written wrong (an unknown hint or node id, too few nodes); `line` is the hint's. The drawing is made without it. |
 | `edge-unroutable` | error | 4 | The layout found no path for an edge; the edge is not drawn. `subject.edge` names it. |
 | `label-unplaced` | error | 4 | An edge's path has no straight piece for its label; the edge is drawn, its label is not. |
 | `timeout` | error | 4 | The easy layout did not finish within `--timeout` seconds (default 10); the edges not routed by then are counted in the message, not reported one by one. |

@@ -170,6 +170,9 @@ func (g *engine) diagnostics() []graphmodel.Diagnostic {
 	var out []graphmodel.Diagnostic
 	for i, e := range g.edges {
 		me := g.m.Edges[i]
+		if e.hidden {
+			continue
+		}
 		if e.path != nil {
 			if me.Label != "" && !slices.ContainsFunc(e.path, func(p piece) bool { return p.label }) {
 				name := g.m.Nodes[me.From].ID + "->" + g.m.Nodes[me.To].ID
@@ -246,7 +249,8 @@ func (g *engine) routeFixes(e int) []string {
 func (g *engine) layoutGrid() {
 	g.grow()
 	g.assignRanks()
+	g.applyRankHints()
 	g.findChains()
-	g.queue = g.buildQueue()
+	g.queue = g.hintQueue(g.buildQueue())
 	g.runQueue()
 }

@@ -60,7 +60,7 @@ func checkWith(t *testing.T, m graphmodel.Model, o graphmodel.Options) (text str
 			unroutable[d.Subject.Edge] = true
 		case "label-unplaced":
 			unlabelled[d.Subject.Edge] = true
-		case "width-step", "width":
+		case "width-step", "width", "hint-ignored":
 		default:
 			t.Errorf("unexpected diagnostic %v", d)
 		}

@@ -173,25 +173,36 @@ func (g *engine) findNodePlace(n, parent int) (Coord, int) {
 		near(s, minDist+2)
 	}
 
-	seen := map[Coord]bool{} // lookup only
+	// With hints (DESIGN.md §6) only the candidates that keep them count,
+	// and cells along the node's rank are added; when none is free, the
+	// node is placed as if it had none, and the hint is reported later.
+	var seen map[Coord]bool // lookup only
 	skip := g.nodes[n].try
-	viable := 0
-	var found Coord
-	ok := false
-	for _, c := range list {
-		if seen[c] || !g.fits(n, c) || !g.clearAround(n, c) {
-			continue
-		}
-		seen[c] = true
-		viable++
-		if !ok {
-			if skip == 0 {
-				found, ok = c, true
-			} else {
-				skip--
+	pick := func(list []Coord, hinted bool) (found Coord, viable int, ok bool) {
+		seen = map[Coord]bool{}
+		skip = g.nodes[n].try
+		for _, c := range list {
+			if seen[c] || !g.fits(n, c) || !g.clearAround(n, c) || hinted && !g.hinted(n, c) {
+				continue
+			}
+			seen[c] = true
+			viable++
+			if !ok {
+				if skip == 0 {
+					found, ok = c, true
+				} else {
+					skip--
+				}
 			}
 		}
+		return found, viable, ok
 	}
+	if g.hasHints(n) {
+		if found, viable, ok := pick(append(list, g.hintPlaces(n)...), true); ok {
+			return found, viable
+		}
+	}
+	found, viable, ok := pick(list, false)
 	if ok {
 		return found, viable
 	}

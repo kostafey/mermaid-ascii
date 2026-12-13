@@ -97,6 +97,7 @@ type scope struct {
 	cluster    int   // the cluster it is, -1 for none
 	nodes      []int // every node mentioned in it, its subgraphs included
 	has        map[int]bool
+	rank       attr // rank=same|min|source|max|sink, a subgraph's own
 }
 
 func (s *scope) child() *scope {
@@ -108,6 +109,13 @@ func (s *scope) child() *scope {
 		cluster: -1,
 		has:     map[int]bool{},
 	}
+}
+
+// rankRec is a subgraph with rank set: its nodes in writing order.
+type rankRec struct {
+	nodes []int
+	place graphmodel.RankPlace
+	line  int
 }
 
 type edgeRec struct {
@@ -133,6 +141,7 @@ type parser struct {
 	groupAttrs []attrs
 	groupIndex map[string]int // lookup only: cluster name → group
 	graphAttrs attrs          // the root graph's
+	ranks      []rankRec
 
 	diags []graphmodel.Diagnostic
 	noted map[string]bool // lookup only: what was reported as ignored
@@ -347,6 +356,36 @@ func (p *parser) setGraphAttrs(sc *scope, list attrs) {
 	case sc.cluster >= 0:
 		p.groupAttrs[sc.cluster] = append(p.groupAttrs[sc.cluster], list...)
 	}
+	if sc.parent != nil {
+		if a, ok := list.get("rank"); ok {
+			sc.rank = a
+		}
+	}
+}
+
+// rankPlace reads a subgraph's rank value.
+func rankPlace(v string) (graphmodel.RankPlace, bool) {
+	switch strings.ToLower(v) {
+	case "same":
+		return graphmodel.RankAny, true
+	case "min", "source":
+		return graphmodel.RankFirst, true
+	case "max", "sink":
+		return graphmodel.RankLast, true
+	}
+	return graphmodel.RankAny, false
+}
+
+// boolean reads a Graphviz boolean: false, no or 0 is false.
+func boolean(v string) (value, ok bool) {
+	switch strings.ToLower(v) {
+	case "false", "no":
+		return false, true
+	case "true", "yes":
+		return true, true
+	}
+	n, err := strconv.Atoi(v)
+	return n != 0, err == nil
 }
 
 // subgraph = [ "subgraph" [ id ] ] "{" stmts "}" . A subgraph whose name
@@ -378,6 +417,9 @@ func (p *parser) subgraph(sc *scope) ([]int, error) {
 	}
 	if err := p.stmts(child, open); err != nil {
 		return nil, err
+	}
+	if place, ok := rankPlace(child.rank.value); ok && child.rank.name != "" && len(child.nodes) > 0 {
+		p.ranks = append(p.ranks, rankRec{nodes: slices.Clone(child.nodes), place: place, line: child.rank.line})
 	}
 	return child.nodes, nil
 }
@@ -579,6 +621,10 @@ func (p *parser) check(sc *scope, kind string, a attr) error {
 			default:
 				value()
 			}
+		case "constraint":
+			if _, ok := boolean(a.value); !ok {
+				value()
+			}
 		default:
 			ignored()
 		}
@@ -590,6 +636,10 @@ func (p *parser) check(sc *scope, kind string, a attr) error {
 				value()
 			}
 		case sc.cluster >= 0 && a.name == "label":
+		case sc.parent != nil && a.name == "rank":
+			if _, ok := rankPlace(a.value); !ok {
+				value()
+			}
 		case a.name == "label":
 			p.note("subgraph label", a.line, "the label of a subgraph that is not a cluster is not drawn: name it cluster_... to draw a frame")
 		default:
@@ -693,18 +743,34 @@ func (p *parser) build() (Graph, error) {
 		m.Nodes[n].Label = lines(text)
 	}
 
+	for _, r := range p.ranks {
+		m.Hints.SameRank = append(m.Hints.SameRank, graphmodel.RankSet{Nodes: r.nodes, Place: r.place, Line: r.line})
+		if len(r.nodes) > 1 {
+			m.Hints.Order = append(m.Hints.Order, graphmodel.NodeList{Nodes: r.nodes, Line: r.line})
+		}
+	}
 	for _, e := range p.edges {
 		style, _ := e.attrs.get("style")
 		dotted, thick, hidden, _ := edgeStyle(style.value)
-		if hidden {
-			continue
-		}
 		if w, ok := e.attrs.get("penwidth"); ok {
 			if f, err := strconv.ParseFloat(w.value, 64); err == nil && f > 1 {
 				thick = true
 			}
 		}
-		me := graphmodel.Edge{From: e.from, To: e.to, Line: e.line}
+		me := graphmodel.Edge{From: e.from, To: e.to, Line: e.line, Hidden: hidden}
+		if c, ok := e.attrs.get("constraint"); ok {
+			if v, ok := boolean(c.value); ok && !v {
+				me.NoConstraint = true
+			}
+		}
+		if hidden && e.from != e.to {
+			for _, r := range p.ranks {
+				if slices.Contains(r.nodes, e.from) && slices.Contains(r.nodes, e.to) {
+					m.Hints.Beside = append(m.Hints.Beside, graphmodel.Pair{A: e.from, B: e.to, Line: e.line})
+					break
+				}
+			}
+		}
 		switch {
 		case dotted:
 			me.Stroke = graphmodel.Dotted

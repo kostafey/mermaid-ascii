@@ -547,8 +547,9 @@ type Pair struct{ A, B, Line int }
 type NodeList struct{ Nodes []int; Line int }
 ```
 
-plus two edge fields: `Constraint bool` (false: ignored by ranks and
-chains, still routed) and `Hidden bool` (DOT `style=invis`).
+plus two edge fields: `NoConstraint bool` (ignored by ranks and chains,
+still routed; named so that the zero value is the usual edge) and
+`Hidden bool` (DOT `style=invis`).
 
 ### 6.2 From Mermaid
 
@@ -592,6 +593,51 @@ invisible edge elsewhere is hidden and still counts for placement. The
 - A hint that cannot be met (conflicting hints, a cycle that forces a
   member onto another rank, no free candidate) is dropped for that node
   with a `hint-ignored` warning, and placement goes on without it.
+
+As built (`hints.go`):
+
+- Placement in Graph::Easy is near parents and predecessors, not by rank
+  coordinates, so a hint is a filter on a node's candidates (`hinted`):
+  the cells that break it are dropped, and cells on the node's rank
+  are added after the usual ones, from the member placed, two cells at a
+  time either way across the flow. When no candidate keeps the hints,
+  the node is placed as if it had none.
+- **Same rank** is the cell's coordinate along the flow, the member
+  placed first fixing it. The members also share one rank number, the
+  highest among them, which orders the chains.
+- **First/Last:** the members' place actions go to the front of the queue
+  (their rank set to 0), or to its end with the traces of their edges
+  (rank set to the highest): the first rank is taken before any other
+  node is placed, the last after all; a node outside such a set may not
+  go before the first rank or after the last, and gets candidates down
+  (up) the flow from it.
+- **Beside:** the two cells one free cell away from the partner across
+  the flow, after it, then before it; an `Order` may rule one out.
+- **Hidden** edges count for growth no port, for ranks, chains and
+  placement as any edge, and are never routed, reported or drawn; the
+  checker requires them undrawn. **No constraint:** the edge is left out
+  of ranks and chains (the engine field existed from §3.2).
+- The squeeze (§3.10) moves nodes kept on one rank together along the
+  flow, and the nodes of a first or last rank with every node on it, so
+  that it does not undo the hint.
+- Whether a hint is kept is checked on the final drawing, in characters,
+  not on the grid: every member's box on one line along the flow (the
+  side the flow comes from), the first or last of all boxes; beside, with
+  no box between; in order across the flow among those on one rank. Each
+  hint not kept is one `hint-ignored` warning with its line. A hint whose
+  nodes are in different groups is passed to no level's layout and is
+  reported this way.
+- Mermaid: `render.MermaidHints` reads `%% @same-rank`, `%% @beside` and
+  `%% @order` (also `%%@…`, ids split at blanks and commas); an unknown
+  hint name, an unknown id, `@beside` without two nodes, or a list of
+  fewer than two is a `hint-ignored` warning with the line, and the
+  hint is dropped.
+- Tests: each kind in each direction (`TestHints`), in and across groups,
+  200 random graphs with random hints, often at odds with the edges
+  (430 of 504 kept, the checker passing on all), DOT end to end with
+  `--verify` for every `rank` value, an invisible edge and
+  `constraint=false` (`pkg/dot` `TestRankHints`), and the twin
+  `same-rank.mmd`/`.dot` in set 3, drawn byte-identical.
 
 ## 7. Width (`--max-width`)
 
@@ -756,8 +802,12 @@ As built (the parser came before the hints of §6 and the CLI of §9.3):
 - `arrowhead`/`arrowtail` `dot` and `odot` give the circle head; any other
   name an arrow. `style` is a list: `dashed`/`dotted` win over `bold` and
   `setlinewidth(w > 1)`.
-- Until §6 is built, `style=invis` leaves the edge out of the model, and
-  `rank` and `constraint` are `ignored-attribute`.
+- `rank` in a subgraph (cluster or not) gives a `RankSet` of the nodes
+  mentioned in it, in writing order, and with two or more an `Order`;
+  `rank` on the root graph, as in Graphviz, means nothing and is
+  `ignored-attribute`. `style=invis` hides the edge, and makes a
+  `Beside` when both ends are in one `rank` subgraph. `constraint` takes
+  Graphviz booleans (`false`, `no`, `0`). `weight` stays ignored.
 - Syntax errors carry these `fixes`: `close-brace`, `close-bracket`,
   `close-quote`, `close-comment`, `plain-label` (an HTML label),
   `plain-label:<node>` (record fields), `drop-port:<node>`,
@@ -828,9 +878,11 @@ runs for the easy layout.
   are a regression guard only; `UPDATE_GOLDEN=1` rewrites them.
 - Corpus 3: `pkg/gridlayout/testdata/cases/*.mmd`, the list of task §6,
   plus a dense graph with two labelled self-loops, the case where
-  graph-easy loses edges; each has its DOT twin in
-  `pkg/dot/testdata/cases/`, and `pkg/dot`'s `TestSameAsMermaid` requires
-  the two drawings to be byte-identical (task §8). The dense graph loses
+  graph-easy loses edges, and `same-rank`, a hint in both syntaxes; each
+  has its DOT twin in `pkg/dot/testdata/cases/`, and `pkg/dot`'s
+  `TestSameAsMermaid` requires the two drawings to be byte-identical
+  (task §8), with the Mermaid hints read as `pkg/render` reads them, at
+  the natural width and at 80 columns. The dense graph loses
   1 of 14 edges, pinned by name: a labelled self-loop whose node has
   neither its top nor its bottom free. Mermaid puts into a `subgraph` only
   the nodes created inside it, DOT every node mentioned there, so the

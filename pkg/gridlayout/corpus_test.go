@@ -14,6 +14,7 @@ import (
 	"github.com/AlexanderGrooff/mermaid-ascii/pkg/graph"
 	"github.com/AlexanderGrooff/mermaid-ascii/pkg/graphmodel"
 	"github.com/AlexanderGrooff/mermaid-ascii/pkg/gridlayout"
+	"github.com/AlexanderGrooff/mermaid-ascii/pkg/render"
 )
 
 // TestUpstreamFixtures lays out every graph fixture of pkg/graph with the
@@ -173,6 +174,9 @@ func runCorpus(t *testing.T, dir string, lost map[string]loss) {
 				t.Fatal(err)
 			}
 			m := p.Model()
+			if ds := render.MermaidHints(string(src), &m); len(ds) > 0 {
+				t.Fatalf("hints: %v", ds)
+			}
 			o := options
 			o.MaxWidth = maxWidth(string(src))
 			_, unrouted, unlabelled := checkWith(t, m, o)
@@ -186,7 +190,12 @@ func runCorpus(t *testing.T, dir string, lost map[string]loss) {
 			if unlabelled > 0 {
 				t.Errorf("%d labels unplaced", unlabelled)
 			}
-			m, placed, _ := gridlayout.Easy{}.Fit(m, o)
+			m, placed, diags := gridlayout.Easy{}.Fit(m, o)
+			for _, d := range diags {
+				if d.Code == "hint-ignored" {
+					t.Errorf("%s", d.Message)
+				}
+			}
 			if o.MaxWidth > 0 && placed.Width > o.MaxWidth {
 				t.Errorf("%d columns, more than the %d asked for", placed.Width, o.MaxWidth)
 			}

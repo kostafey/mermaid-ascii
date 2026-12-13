@@ -36,7 +36,29 @@ func describe(g Graph) string {
 		if e.Label != "" {
 			fmt.Fprintf(&b, ": %s", strings.ReplaceAll(e.Label, "\n", "|"))
 		}
+		if e.Hidden {
+			b.WriteString(" (hidden)")
+		}
+		if e.NoConstraint {
+			b.WriteString(" (no constraint)")
+		}
 		b.WriteString("\n")
+	}
+	ids := func(ns []int) string {
+		var out []string
+		for _, n := range ns {
+			out = append(out, m.Nodes[n].ID)
+		}
+		return strings.Join(out, " ")
+	}
+	for _, s := range m.Hints.SameRank {
+		fmt.Fprintf(&b, "same-rank%s %s (line %d)\n", [...]string{"", " first", " last"}[s.Place], ids(s.Nodes), s.Line)
+	}
+	for _, p := range m.Hints.Beside {
+		fmt.Fprintf(&b, "beside %s %s (line %d)\n", m.Nodes[p.A].ID, m.Nodes[p.B].ID, p.Line)
+	}
+	for _, l := range m.Hints.Order {
+		fmt.Fprintf(&b, "order %s (line %d)\n", ids(l.Nodes), l.Line)
 	}
 	for _, gr := range m.Groups {
 		var names []string
@@ -183,7 +205,40 @@ edge a ..> c
 edge a ==> d
 edge a ==> e
 edge a ..> f
-edge a --> g`},
+edge a --> g
+edge a --> h (hidden)`},
+		{"hints", `digraph {
+  { rank=same; a; b; c }
+  subgraph s { rank=min; d e }
+  subgraph cluster_x { graph [rank=sink]; f }
+  a -> b [style=invis]
+  b -> d [style=invis]
+  a -> c [constraint=false]
+  c -> d [constraint=0]
+  d -> e [constraint=yes]
+  { rank=SAME c f }
+}`, `
+dir TB
+node a: a
+node b: b
+node c: c
+node d: d
+node e: e
+node f: f
+edge a --> b (hidden)
+edge b --> d (hidden)
+edge a --> c (no constraint)
+edge c --> d (no constraint)
+edge d --> e
+same-rank a b c (line 2)
+same-rank first d e (line 3)
+same-rank last f (line 4)
+same-rank c f (line 10)
+beside a b (line 5)
+order a b c (line 2)
+order d e (line 3)
+order c f (line 10)
+group cluster_x () in -: f`},
 		{"heads", `digraph {
   a -> b [dir=none]
   a -> c [dir=back]
@@ -364,7 +419,6 @@ func TestParseDiagnostics(t *testing.T) {
 		"3 info ignored-attribute: style=tapered is ignored",
 		"3 info ignored-attribute: edge attribute weight is ignored",
 		"4 info ignored-attribute: node attribute style is ignored",
-		"5 info ignored-attribute: graph attribute rank is ignored",
 		"5 info ignored-attribute: the label of a subgraph that is not a cluster is not drawn: name it cluster_... to draw a frame",
 		"6 info ignored-attribute: graph attribute labeljust is ignored",
 		"6 info ignored-attribute: graph attribute rankdir is ignored",

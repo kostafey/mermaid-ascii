@@ -190,6 +190,40 @@ func squeezeAxis(m graphmodel.Model, p graphmodel.Placed, alongX bool, gap, gapA
 		}
 	}
 
+	// Nodes kept on one rank by a hint stay on it: along the flow they
+	// move together, when they are on one rank now; nodes on the first or
+	// last rank by a hint, with every node on that rank.
+	if alongX == (m.Direction == graphmodel.LR || m.Direction == graphmodel.RL) {
+		start := func(n int) int { a, _, _, _ := s.rect(p.Nodes[n].Rect); return a }
+		together := func(ns []int) {
+			lead := -1
+			for _, n := range ns {
+				switch {
+				case boxUnit[n] < 0:
+				case lead < 0:
+					lead = n
+				case start(n) == start(lead):
+					s.union(boxUnit[lead], boxUnit[n])
+				}
+			}
+		}
+		for _, set := range m.Hints.SameRank {
+			ns := set.Nodes
+			if set.Place != graphmodel.RankAny && len(ns) > 0 && boxUnit[ns[0]] >= 0 {
+				ns = slices.Clone(ns)
+				for n := range p.Nodes {
+					if boxUnit[n] >= 0 && start(n) == start(set.Nodes[0]) {
+						ns = append(ns, n)
+					}
+				}
+			}
+			together(ns)
+		}
+		for _, b := range m.Hints.Beside {
+			together([]int{b.A, b.B})
+		}
+	}
+
 	// Frames: their two sides across the axis, and the label on the top
 	// line, which slides along it between the corners when squeezing
 	// columns.

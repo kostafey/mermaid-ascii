@@ -1,0 +1,11 @@
+// A retry loop whose log sits beside the check it reports on: a
+// placement only a hint asks for. Its Mermaid twin says it in comments.
+digraph {
+  start -> parse
+  parse -> check
+  check -> done
+  start -> log
+  check -> retry [label="bad"]
+  retry -> parse
+  { rank=same; check; log }
+}

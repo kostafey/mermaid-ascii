@@ -220,6 +220,12 @@ func (c *checker) boxes() {
 func (c *checker) paths() {
 	for i, ec := range c.p.Edges {
 		name, e, cs := c.edgeName(i), c.m.Edges[i], ec.Cells
+		if e.Hidden {
+			if len(cs) > 0 || len(ec.Label) > 0 {
+				c.add(Paths, name, "a hidden edge is drawn")
+			}
+			continue
+		}
 		if len(cs) < 2 {
 			c.add(Paths, name, "path has %d cells; it needs one at each end", len(cs))
 			continue
@@ -383,6 +389,9 @@ func (c *checker) labels() {
 	for i, ec := range c.p.Edges {
 		name := c.edgeName(i)
 		want := graphmodel.EdgeLabelLines(c.m.Edges[i].Label)
+		if c.m.Edges[i].Hidden {
+			continue // paths() reports one drawn
+		}
 		if len(ec.Label) != len(want) {
 			c.add(Labels, name, "label has %d lines, model has %d (%q)", len(ec.Label), len(want), c.m.Edges[i].Label)
 			continue

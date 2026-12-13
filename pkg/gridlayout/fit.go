@@ -26,7 +26,7 @@ func (l Easy) Fit(m graphmodel.Model, o graphmodel.Options) (graphmodel.Model, g
 	g := layout(m, run.cancel)
 	p := compact(m, g.size(o), o)
 	if o.MaxWidth <= 0 || p.Width <= o.MaxWidth {
-		return m, p, run.diagnostics(g)
+		return m, p, append(run.diagnostics(g), hintDiagnostics(m, p)...)
 	}
 
 	type try struct {
@@ -47,7 +47,7 @@ func (l Easy) Fit(m graphmodel.Model, o graphmodel.Options) (graphmodel.Model, g
 		return t
 	}
 	done := func(t try) (graphmodel.Model, graphmodel.Placed, []graphmodel.Diagnostic) {
-		return t.m, t.p, append(t.steps, run.diagnostics(t.g)...)
+		return t.m, t.p, append(append(t.steps, run.diagnostics(t.g)...), hintDiagnostics(t.m, t.p)...)
 	}
 
 	tight := o

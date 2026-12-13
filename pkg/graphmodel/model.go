@@ -63,6 +63,42 @@ type Model struct {
 	// Classes maps a classDef name to its style properties. It is for
 	// lookup by Node.Class only; nothing iterates it.
 	Classes map[string]map[string]string
+	// Hints ask for nodes to be placed in relation to each other; a layout
+	// that cannot keep one says so.
+	Hints Hints
+}
+
+// Hints are placement hints, by node index: from %% @... comments in
+// Mermaid, from rank=same subgraphs and invisible edges in DOT.
+type Hints struct {
+	SameRank []RankSet  // nodes on one rank
+	Beside   []Pair     // B next to A on the same rank
+	Order    []NodeList // the order of nodes along a rank: left to right, top to bottom in LR
+}
+
+// RankPlace is where a set of nodes on one rank goes.
+type RankPlace uint8
+
+const (
+	RankAny   RankPlace = iota // wherever its nodes put it
+	RankFirst                  // the first rank: DOT rank=min, rank=source
+	RankLast                   // the last rank: DOT rank=max, rank=sink
+)
+
+// RankSet is a set of nodes on one rank.
+type RankSet struct {
+	Nodes []int
+	Place RankPlace
+	Line  int // 1-based source line of the hint
+}
+
+// Pair is two nodes, by index.
+type Pair struct{ A, B, Line int }
+
+// NodeList is a list of nodes, by index.
+type NodeList struct {
+	Nodes []int
+	Line  int
 }
 
 // Node is a box in the flowchart.
@@ -86,6 +122,12 @@ type Edge struct {
 	Head     Head // at To
 	Tail     Head // at From: HeadNone unless the edge is bidirectional
 	Line     int  // 1-based source line
+	// NoConstraint: the edge takes no part in ranking (DOT
+	// constraint=false); it is drawn as any other.
+	NoConstraint bool
+	// Hidden: the edge counts for placement but is not drawn (DOT
+	// style=invis).
+	Hidden bool
 }
 
 // Group is a subgraph.

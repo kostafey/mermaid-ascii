@@ -1,0 +1,11 @@
+%% A retry loop whose log sits beside the check it reports on: a
+%% placement only a hint asks for. Its DOT twin says it with rank=same.
+%% @same-rank check log
+%% @order check log
+graph TD
+    start --> parse
+    parse --> check
+    check --> done
+    start --> log
+    check -->|bad| retry
+    retry --> parse

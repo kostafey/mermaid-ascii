@@ -26,6 +26,9 @@ func (g *engine) grow() {
 		late := nd.outer > 0
 		for _, i := range g.incident[n] {
 			e := g.edges[i]
+			if e.hidden {
+				continue // it takes no port
+			}
 			late = late || !e.route
 			if e.from == n {
 				outgoing = true
