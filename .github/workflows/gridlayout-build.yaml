@@ -39,12 +39,18 @@ jobs:
           test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
           go vet ./...
           go test ./...
+      # Upstream's release tags, fetched into this checkout only: pushed to
+      # the fork, each would start upstream's release workflow there.
+      - name: Version from upstream's tags
+        run: |
+          git fetch --quiet --no-tags https://github.com/AlexanderGrooff/mermaid-ascii '+refs/tags/*:refs/tags/*'
+          echo "DESCRIBE=$(git describe --tags --match '[0-9]*' --always)" >> "$GITHUB_ENV"
       - name: Build the binaries
         uses: goreleaser/goreleaser-action@v6
         with:
           distribution: goreleaser
           version: "~> v2"
-          args: release --snapshot --clean
+          args: release --snapshot --clean --config .goreleaser.gridlayout.yaml
       - name: Publish them as gridlayout-latest
         env:
           GH_TOKEN: ${{ github.token }}
@@ -53,7 +59,7 @@ jobs:
           gh release delete "$tag" --cleanup-tag --yes || true
           gh release create "$tag" dist/*.tar.gz dist/*.zip dist/*checksums.txt \
             --target "$GITHUB_SHA" --latest \
-            --title "gridlayout $(git rev-parse --short HEAD)" \
+            --title "gridlayout $DESCRIBE" \
             --notes "Built from ${GITHUB_SHA} on the gridlayout branch by .github/workflows/gridlayout-build.yaml; replaced on every push."
 
   nix:

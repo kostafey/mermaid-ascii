@@ -23,6 +23,7 @@ Diagnostics go to stderr, the drawing to stdout.
 
   ```json
   {"ok": false, "width": 29, "height": 37,
+   "version": "1.6.2-36-g1a2b3c4 (gridlayout fork, commit 1a2b3c4, 2026-12-13)",
    "diagnostics": [
      {"severity": "error", "code": "edge-unroutable",
       "subject": {"edge": "D->D", "line": 13},
@@ -30,7 +31,11 @@ Diagnostics go to stderr, the drawing to stdout.
       "fixes": ["drop-edge-label:D->D"]}]}
   ```
 
-  `ok` is true exactly when the exit code is 0. `width` and `height` are
+  `ok` is true exactly when the exit code is 0. `version` is what
+  `mermaid-ascii --version` prints after the program's name: the version
+  (`git describe` against upstream's release tags for a release build,
+  `devel` for a local one), then the fork, the commit (`+dirty` when the
+  tree had changes not committed) and its date. `width` and `height` are
   the drawing's, title included, also when it is withheld (exit 4 without
   `--partial`); 0 when nothing was drawn. `subject` holds whichever of
   `node`, `edge` (`From->To` by node id), `group` and `line` (1-based, in

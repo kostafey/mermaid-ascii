@@ -44,6 +44,9 @@ type Report struct {
 	// fit included; zero when it did not draw.
 	Model  graphmodel.Model
 	Placed graphmodel.Placed
+	// Version is the program's version, for the JSON report; the CLI sets
+	// it, and "" leaves it out.
+	Version string
 }
 
 // tooManyNodes is the node count above which a diagram is reported as
@@ -452,6 +455,7 @@ type jsonReport struct {
 	OK          bool             `json:"ok"`
 	Width       int              `json:"width"`
 	Height      int              `json:"height"`
+	Version     string           `json:"version,omitempty"`
 	Diagnostics []jsonDiagnostic `json:"diagnostics"`
 }
 
@@ -473,7 +477,7 @@ type jsonSubject struct {
 // JSON is the report as one JSON object, without a newline: the form
 // docs/gridlayout/DIAGNOSTICS.md describes.
 func (r Report) JSON() []byte {
-	out := jsonReport{OK: r.Exit == ExitOK, Width: r.Width, Height: r.Height, Diagnostics: []jsonDiagnostic{}}
+	out := jsonReport{OK: r.Exit == ExitOK, Width: r.Width, Height: r.Height, Version: r.Version, Diagnostics: []jsonDiagnostic{}}
 	for _, d := range r.Diagnostics {
 		fixes := d.Fixes
 		if fixes == nil {

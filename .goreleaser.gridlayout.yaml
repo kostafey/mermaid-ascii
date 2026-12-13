@@ -1,0 +1,47 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# yaml-language-server: $schema=https://goreleaser.com/static/schema.json
+#
+# The fork's build, run by .github/workflows/gridlayout-build.yaml with
+# --snapshot: upstream's .goreleaser.yaml, with the version taken from
+# DESCRIBE, which the workflow sets to `git describe` against upstream's
+# release tags (1.6.2-35-g0803819). goreleaser passes it to the binary as
+# main.version, which `mermaid-ascii --version` prints.
+
+version: 2
+project_name: mermaid-ascii
+
+before:
+  hooks:
+    - go mod tidy
+    - go generate ./...
+
+builds:
+  - env:
+      - CGO_ENABLED=0
+    goos:
+      - linux
+      - windows
+      - darwin
+
+snapshot:
+  version_template: "{{ .Env.DESCRIBE }}"
+
+archives:
+  - formats:
+      - tar.gz
+    # The OS and Arch as `uname` names them, and no version: the URL of the
+    # release gridlayout-latest stays the same.
+    name_template: >-
+      {{ .ProjectName }}_
+      {{- title .Os }}_
+      {{- if eq .Arch "amd64" }}x86_64
+      {{- else if eq .Arch "386" }}i386
+      {{- else }}{{ .Arch }}{{ end }}
+      {{- if .Arm }}v{{ .Arm }}{{ end }}
+    format_overrides:
+      - goos: windows
+        formats:
+          - zip
+
+changelog:
+  disable: true

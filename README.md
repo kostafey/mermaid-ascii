@@ -140,6 +140,18 @@ $ ./mermaid-ascii --help
 `go install github.com/...@latest` does not work for the fork: its module
 path is still upstream's.
 
+`mermaid-ascii --version` tells which binary is on `PATH`; upstream's has
+no such flag:
+
+```bash
+$ mermaid-ascii --version
+mermaid-ascii 1.6.2-36-g1a2b3c4 (gridlayout fork, commit 1a2b3c4, 2026-12-13)
+```
+
+A release build is numbered by `git describe` against upstream's release
+tags; a local build says `devel`, with its commit, and `+dirty` when the
+tree had changes not committed.
+
 Or using Nix, in the same clone:
 
 ```bash

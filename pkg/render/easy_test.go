@@ -175,6 +175,9 @@ func TestReportFormats(t *testing.T) {
 	if got := string((Report{}).JSON()); got != `{"ok":true,"width":0,"height":0,"diagnostics":[]}` {
 		t.Errorf("empty report: %s", got)
 	}
+	if got := string((Report{Version: "1.6.2 (gridlayout fork)"}).JSON()); got != `{"ok":true,"width":0,"height":0,"version":"1.6.2 (gridlayout fork)","diagnostics":[]}` {
+		t.Errorf("report with a version: %s", got)
+	}
 }
 
 // TestRunClassicUnchanged: the classic layout prints what upstream

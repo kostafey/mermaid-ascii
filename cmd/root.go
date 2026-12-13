@@ -96,6 +96,7 @@ var rootCmd = &cobra.Command{
 
 		// Render diagram (automatically detects type)
 		report := render.Run(string(mermaid), config)
+		report.Version = Version()
 		if diagnosticsFormat == "json" {
 			fmt.Fprintf(os.Stderr, "%s\n", report.JSON())
 		} else {
@@ -163,6 +164,7 @@ func init() {
 	// Cobra supports persistent flags, which, if defined here,
 	// will be global for your application.
 
+	rootCmd.SetVersionTemplate("mermaid-ascii {{.Version}}\n")
 	rootCmd.PersistentFlags().BoolVarP(&Verbose, "verbose", "v", false, "Verbose output")
 	rootCmd.PersistentFlags().BoolVarP(&useAscii, "ascii", "a", false, "Don't use extended character set")
 	rootCmd.PersistentFlags().BoolVarP(&Coords, "coords", "c", false, "Show coordinates")
