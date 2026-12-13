@@ -12,11 +12,9 @@ RUN addgroup -g 1000 mermaid && \
 
 WORKDIR /app
 COPY --from=builder /build/mermaid-ascii /usr/local/bin/mermaid-ascii
-COPY --from=builder /build/templates /app/templates
 RUN chown -R mermaid:mermaid /app
 
 USER mermaid
-EXPOSE 3001
 ENTRYPOINT ["mermaid-ascii"]
 CMD ["--help"]
 

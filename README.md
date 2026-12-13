@@ -33,7 +33,7 @@ $ ./result/bin/mermaid-ascii --help
 
 ## Usage
 
-You can render graphs directly from the command line or start a web interface to render them interactively.
+You can render graphs directly from the command line.
 
 ```bash
 $ cat test.mermaid
@@ -271,10 +271,6 @@ A-->B-->C' | docker run -i mermaid-ascii -f -
 │ A ├────►│ B ├────►│ C │
 │   │     │   │     │   │
 └───┘     └───┘     └───┘
-
-# Run web interface
-$ docker run -p 3001:3001 mermaid-ascii web --port 3001
-# Then visit http://localhost:3001
 ```
 
 ### Sequence Diagrams
@@ -476,7 +472,6 @@ Usage:
 Available Commands:
   completion  Generate the autocompletion script for the specified shell
   help        Help about any command
-  web         HTTP server for rendering mermaid diagrams.
 
 Flags:
   -p, --borderPadding int   Padding between text and border (default 1)

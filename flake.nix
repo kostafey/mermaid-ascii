@@ -23,7 +23,6 @@
             pkgs.gopls
             pkgs.delve
             pkgs.goreleaser
-            pkgs.air
           ];
 
           # Disable hardening for cgo
@@ -32,7 +31,7 @@
         packages.default = pkgs.buildGoModule {
           name = "mermaid-ascii";
           src = ./.;
-          vendorHash = "sha256-S/K6W8KC6YzwZPioucoiwOMd29LPv0J22T3MS0X+W5g=";
+          vendorHash = "sha256-uT09BVAJyHgbrsc/m6UCrTWfWJNZg1xqSQEC68C8TYs=";
         };
       }
     );

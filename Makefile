@@ -50,9 +50,6 @@ docker-test: docker-build ## Run the go tests in docker
 docker-run: docker-build
 	docker run -i mermaid-ascii:latest
 
-dev:
-	air
-
 .PHONY: help
 help:
 	@awk 'BEGIN {FS = ":.*?## "} /^[0-9a-zA-Z._-]+:.*?## / {printf "\033[36m%s\033[0m : %s\n", $$1, $$2}' $(MAKEFILE_LIST) | \
