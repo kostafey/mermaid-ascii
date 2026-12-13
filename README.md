@@ -2,6 +2,113 @@
 
 Render mermaid diagrams in your terminal:
 
+## This fork: the `easy` layout
+
+This is a fork of [mermaid-ascii](https://github.com/AlexanderGrooff/mermaid-ascii)
+that adds a second layout for graphs, `easy`, translated from Perl's
+[Graph::Easy](https://metacpan.org/dist/Graph-Easy) 0.76, and DOT as a
+second input syntax. Upstream's layout stays the default as `classic`;
+sequence and ER diagrams are drawn as upstream draws them.
+
+**Licence.** Graph::Easy is under the GPL, so the fork as a whole is under
+the GNU GPL, version 2 or later (`LICENSE`). Files from upstream keep the
+MIT License (`LICENSE-MIT`); every new file names its licence in an SPDX
+line. `NOTICE` says which is which.
+
+What `easy` does differently from `classic`:
+
+- It places nodes on Graph::Easy's grid, in chains, and routes edges with
+  A*, backtracking when an edge finds no way; groups (`subgraph`) are
+  laid out inside out as frames that hold exactly their members.
+- It never drops an edge or a label silently: what it cannot draw is
+  reported, and the exit code is 4.
+- It reads DOT (`--from auto` tells the two apart): `digraph`/`graph`,
+  chains, `{a b}` operands, clusters, labels, edge styles, heads,
+  `rankdir`; colours and the like are ignored with a note.
+- It keeps placement hints, from DOT or from Mermaid comments.
+- `--max-width` holds where it can: smaller spacing, wrapped node labels,
+  then top to bottom instead of left to right.
+- It squeezes the drawing: frames hug their content, no blank margins.
+
+```bash
+$ mermaid-ascii --layout easy -f flow.mermaid    # or MERMAID_ASCII_LAYOUT=easy
+$ cat deps.dot
+digraph {
+  a -> b -> c
+  a -> d
+  { rank=same; c; d }
+}
+$ mermaid-ascii -f deps.dot
+┌───┐
+│ a ├───────┐
+└─┬─┘       │
+  │         │
+  │         │
+  ▼         │
+┌───┐       │
+│ b │       │
+└─┬─┘       │
+  │         │
+  │         │
+  ▼         ▼
+┌───┐     ┌───┐
+│ c │     │ d │
+└───┘     └───┘
+```
+
+### Placement hints
+
+Mermaid has no syntax for them, so they are comment lines and the source
+stays valid Mermaid:
+
+```
+%% @same-rank A B C        keep these on one rank
+%% @beside X Y             put Y next to X on its rank
+%% @order A B C            left to right (top to bottom in LR) on a rank
+```
+
+In DOT they come from the language: `{ rank=same; A; B }` (also
+`min`, `source`, `max`, `sink`), `constraint=false` on an edge, and
+`style=invis` for an edge that counts for placement but is not drawn
+(between two nodes of one `rank=same` set: put them side by side). A
+hint that cannot be kept, or names an unknown node, is a `hint-ignored`
+warning; the drawing is made without it.
+
+### Diagnostics and exit codes
+
+Diagnostics go to stderr, one line each, or with `--diagnostics json` as
+one object:
+
+```bash
+$ printf 'graph LR\n  A --> A\n  A -->|x| A\n  A -->|y| A\n  A -->|z| A\n' | mermaid-ascii --layout easy --diagnostics json
+{"ok":false,"width":10,"height":9,"diagnostics":[{"severity":"error","code":"edge-unroutable","subject":{"edge":"A->A","line":5},"message":"edge A -> A cannot be routed: no free cell beside the target","fixes":["drop-edge-label:A->A","remove-self-loop:A"]}]}
+```
+
+| Exit | Meaning |
+|---|---|
+| 0 | drawn (warnings allowed) |
+| 1 | the source cannot be read |
+| 2 | internal error, or `--verify` found the drawing wrong |
+| 3 | rejected before layout (DOT with `--layout classic`, an empty graph) |
+| 4 | an edge, a label or time is missing; the drawing only with `--partial` |
+
+`--timeout S` (default 10) stops a layout that takes too long (exit 4);
+`--verify` runs the property checker over the drawing. The codes and the
+`fixes` they suggest are listed in
+[docs/gridlayout/DIAGNOSTICS.md](docs/gridlayout/DIAGNOSTICS.md).
+
+### More
+
+- [docs/gridlayout/DESIGN.md](docs/gridlayout/DESIGN.md): how the layout
+  works and what was decided, with the DOT subset (§9).
+- [docs/gridlayout/ALGORITHM.md](docs/gridlayout/ALGORITHM.md): Graph::Easy's
+  layout as read from its source, with the defects found in it.
+- [docs/gridlayout/comparison.md](docs/gridlayout/comparison.md): every
+  test graph drawn by Graph::Easy and by `easy`, side by side
+  (`scripts/compare-graph-easy.sh`).
+- The web interface of upstream (`mermaid-ascii web`) is removed in this
+  fork, with its dependency on gin.
+
 ## Installation
 
 You can download the binary from Github releases:
@@ -467,23 +574,24 @@ Generate ASCII diagrams from mermaid code.
 
 Usage:
   mermaid-ascii [flags]
-  mermaid-ascii [command]
-
-Available Commands:
-  completion  Generate the autocompletion script for the specified shell
-  help        Help about any command
 
 Flags:
-  -p, --borderPadding int   Padding between text and border (default 1)
-      --max-width string    Maximum graph width in terminal columns (positive number or auto)
-  -c, --coords              Show coordinates
-  -f, --file string         Mermaid file to parse
-  -h, --help                help for mermaid-ascii
-  -x, --paddingX int        Horizontal space between nodes (default 5)
-  -y, --paddingY int        Vertical space between nodes (default 5)
-  -v, --verbose             Verbose output
+  -a, --ascii                Don't use extended character set
+  -p, --borderPadding int    Padding between text and border (default 1)
+  -c, --coords               Show coordinates
+      --diagnostics string   Diagnostics on stderr: text, one per line, or json, one object (default "text")
+  -f, --file string          Mermaid or DOT file to parse (use '-' for stdin)
+      --from string          Input syntax: mermaid, dot or auto (default "auto")
+  -h, --help                 help for mermaid-ascii
+      --layout string        Graph layout: classic or easy (default $MERMAID_ASCII_LAYOUT, else classic; DOT is always easy)
+      --max-width string     Maximum graph width in terminal columns (positive number or auto)
+  -x, --paddingX int         Horizontal space between nodes (default 5)
+  -y, --paddingY int         Vertical space between nodes; the easy layout uses 3 unless given (default 5)
+      --partial              Print the drawing even when an edge or label is missing from it (exit 4)
+      --timeout float        Seconds the easy layout may take, 0 for no limit (default 10)
+  -v, --verbose              Verbose output
+      --verify               Check the easy layout's drawing and report what is wrong in it (exit 2)
 
-Use "mermaid-ascii [command] --help" for more information about a command.
 
 # And some ridiculous example
 $ mermaid-ascii -f complex.mermaid
