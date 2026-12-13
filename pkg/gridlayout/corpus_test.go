@@ -18,7 +18,7 @@ import (
 )
 
 // TestUpstreamFixtures lays out every graph fixture of pkg/graph with the
-// easy layout and runs the checker on it (task §6, corpus 2).
+// easy layout and runs the checker on it (corpus 2, DESIGN.md §12).
 func TestUpstreamFixtures(t *testing.T) {
 	for _, dir := range []string{"ascii", "extended-chars", "multibyte"} {
 		files, err := os.ReadDir(filepath.Join("..", "graph", "testdata", dir))
@@ -115,16 +115,17 @@ var graphEasyLoss = map[string]loss{
 }
 
 // TestGraphEasyCorpus lays out Graph::Easy's own test graphs, t/in/*.txt,
-// converted to Mermaid by scripts/graph-easy-to-mermaid.pl (task §6,
-// corpus 1). Files the converter left out are listed in skipped.txt with
-// the reason.
+// converted to Mermaid by scripts/graph-easy-to-mermaid.pl (corpus 1,
+// DESIGN.md §12). Files the converter left out are listed in skipped.txt
+// with the reason.
 func TestGraphEasyCorpus(t *testing.T) {
 	runCorpus(t, filepath.Join("testdata", "graph-easy"), graphEasyLoss)
 }
 
-// TestCases lays out the set of task §6, corpus 3: branching with labels,
+// TestCases lays out corpus 3 (DESIGN.md §12): branching with labels,
 // back edges, self-loops, fan-in, a diamond, a long chain, nested
-// subgraphs, Cyrillic, crossing edges, a wide graph (testdata/cases).
+// subgraphs, Cyrillic, crossing edges, a wide graph, a placement hint
+// (testdata/cases).
 func TestCases(t *testing.T) {
 	runCorpus(t, filepath.Join("testdata", "cases"), map[string]loss{
 		"dense-self-loops": {1, "D's labelled self-loop has neither its top nor its bottom free"},

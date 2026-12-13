@@ -13,7 +13,7 @@ import (
 
 // TestRankHints draws DOT with each kind of hint (DESIGN.md §6.3) and
 // requires every hint kept, checked on the drawing, with the checker
-// passing (task §8: rank=same visibly holds).
+// passing: rank=same visibly holds in the drawing.
 func TestRankHints(t *testing.T) {
 	for _, tc := range []struct{ name, src string }{
 		{"same", `digraph { a -> b; a -> c; c -> d; { rank=same; b; d } }`},

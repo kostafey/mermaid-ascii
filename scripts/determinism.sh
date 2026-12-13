@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-2.0-or-later
 #
-# Task §8: the whole corpus, drawn RUNS times (default 20) by separate
+# The whole corpus, drawn RUNS times (default 20) by separate
 # processes, must give the same bytes every time. Each Mermaid and DOT
 # file of the corpora is drawn with the easy layout, in Unicode and ASCII,
 # stdout and the JSON diagnostics together; the run fails on the first

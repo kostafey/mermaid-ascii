@@ -17,9 +17,9 @@ import (
 
 var sameOptions = graphmodel.Options{PaddingX: 5, PaddingY: 3, BorderPadding: 1}
 
-// TestSameAsMermaid draws each graph of task §6's set 3 from DOT
+// TestSameAsMermaid draws each graph of corpus 3 (DESIGN.md §12) from DOT
 // (testdata/cases) and from Mermaid (../gridlayout/testdata/cases): the
-// two drawings must be byte-identical (task §8). A case with hints has
+// two drawings must be byte-identical. A case with hints has
 // them in both: rank=same in DOT, %% @same-rank and @order in Mermaid.
 func TestSameAsMermaid(t *testing.T) {
 	files, err := filepath.Glob("testdata/cases/*.dot")
@@ -50,7 +50,7 @@ func TestSameAsMermaid(t *testing.T) {
 				t.Fatalf("hints: %v", ds)
 			}
 			narrow := sameOptions
-			narrow.MaxWidth = 80 // what set 3 asks of wide-lr
+			narrow.MaxWidth = 80 // what wide-lr asks for
 			for _, o := range []graphmodel.Options{sameOptions, narrow} {
 				dm, fromDOT, _ := gridlayout.Easy{}.Fit(g.Model, o)
 				mf, fromMermaid, _ := gridlayout.Easy{}.Fit(mm, o)

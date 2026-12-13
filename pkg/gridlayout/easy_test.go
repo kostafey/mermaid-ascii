@@ -117,7 +117,7 @@ func TestEasySmall(t *testing.T) {
 }
 
 // TestRandom lays out random DAGs and random graphs with cycles, 3 to 25
-// nodes, fixed seeds, 500 of each (task §6, corpus 4), and runs the
+// nodes, fixed seeds, 500 of each (corpus 4, DESIGN.md §12), and runs the
 // checker on every drawing.
 func TestRandom(t *testing.T) {
 	total, unrouted, labels, unlabelled := 0, 0, 0, 0

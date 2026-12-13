@@ -21,7 +21,7 @@ import (
 	"github.com/AlexanderGrooff/mermaid-ascii/pkg/sequence"
 )
 
-// Exit codes (task §5.5).
+// Exit codes (docs/gridlayout/DIAGNOSTICS.md).
 const (
 	ExitOK         = 0 // drawn; warnings allowed
 	ExitSyntax     = 1 // the source cannot be read
@@ -470,7 +470,8 @@ type jsonSubject struct {
 	Line  int    `json:"line,omitempty"`
 }
 
-// JSON is the report as one JSON object (task §5.5), without a newline.
+// JSON is the report as one JSON object, without a newline: the form
+// docs/gridlayout/DIAGNOSTICS.md describes.
 func (r Report) JSON() []byte {
 	out := jsonReport{OK: r.Exit == ExitOK, Width: r.Width, Height: r.Height, Diagnostics: []jsonDiagnostic{}}
 	for _, d := range r.Diagnostics {

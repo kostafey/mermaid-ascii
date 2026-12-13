@@ -3,8 +3,8 @@
 #
 # Writes docs/gridlayout/comparison.md: every corpus graph drawn by
 # Graph::Easy 0.76 and by the easy layout, side by side, with their sizes,
-# bends, crossings and lost edges (task §6). Needs perl and a Graph::Easy
-# 0.76 source tree.
+# bends, crossings and lost edges. Needs perl and a Graph::Easy 0.76
+# source tree.
 #
 # Usage: GRAPH_EASY=/path/to/Graph-Easy-0.76 scripts/compare-graph-easy.sh
 set -euo pipefail

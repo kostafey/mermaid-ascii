@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
-// Package verify checks a layout result against the properties of the
-// task's §6, independently of the layout that made it: Check takes the
-// model, the placement and the drawn text and reports every property the
-// three break. It is used by every layout test and by the CLI's --verify.
+// Package verify checks a layout result against the properties of a
+// correct drawing, listed below, independently of the layout that made
+// it: Check takes the model, the placement and the drawn text and reports
+// every property the three break. It is used by every layout test and by the CLI's --verify.
 package verify
 
 import (

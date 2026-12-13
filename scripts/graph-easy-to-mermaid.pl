@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 #
 # Converts graphs in Graph::Easy's own syntax (its t/in/*.txt) into
-# Mermaid flowcharts for the easy layout's corpus (task §6, corpus 1).
+# Mermaid flowcharts for the easy layout's corpus 1 (DESIGN.md §12).
 # Each file is read by Graph::Easy itself; the Mermaid holds its nodes in
 # creation order, its groups, nested, and its edges, with labels, line
 # style and direction, and the flow of the graph. What Mermaid cannot say

@@ -911,6 +911,11 @@ runs for the easy layout.
   neither its top nor its bottom free. Mermaid puts into a `subgraph` only
   the nodes created inside it, DOT every node mentioned there, so the
   twins declare groups before their edges.
+- Corpus 4: generated graphs with fixed seeds, each through the checker:
+  `TestRandom` (500 random DAGs and 500 random graphs with cycles, 3 to
+  25 nodes, in every direction), `TestRandomGroups` (300 with nested
+  groups), `TestRandomHints` (200 with placement hints), each with a
+  bound on the edges left unrouted or the hints not kept.
 
 ## 13. Decisions
 
