@@ -37,6 +37,9 @@ type engine struct {
 	// cancel, when set, is asked during long searches whether to stop
 	// (the deadline, DESIGN.md §8).
 	cancel func() bool
+	// guard sets a toll on the free cells beside nodes that wait for
+	// edges (portTolls).
+	guard bool
 }
 
 type node struct {
@@ -72,6 +75,7 @@ func newEngine(m graphmodel.Model) *engine {
 		flow:     flowOf(m.Direction),
 		cells:    map[Coord]cell{},
 		interior: map[Coord]int{},
+		guard:    true,
 	}
 	for i := range g.nodes {
 		g.nodes[i] = node{cx: 1, cy: 1, chain: -1, next: -1}

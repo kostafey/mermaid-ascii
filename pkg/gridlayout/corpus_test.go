@@ -93,10 +93,10 @@ func TestRandomGroups(t *testing.T) {
 		total += len(m.Edges)
 		unrouted += u
 	}
-	// Edges into and out of groups are routed last, without backtracking
-	// (DESIGN.md §5); on these dense random graphs some find no way.
+	// Edges into and out of groups are routed last, then repaired
+	// (DESIGN.md §5); on these dense random graphs a few find no way.
 	t.Logf("%d of %d edges unrouted", unrouted, total)
-	if unrouted*100 > 6*total {
+	if unrouted*100 > total {
 		t.Errorf("%d of %d edges unrouted", unrouted, total)
 	}
 }
@@ -125,8 +125,7 @@ func TestGraphEasyCorpus(t *testing.T) {
 // subgraphs, Cyrillic, crossing edges, a wide graph (testdata/cases).
 func TestCases(t *testing.T) {
 	runCorpus(t, filepath.Join("testdata", "cases"), map[string]loss{
-		"dense-self-loops": {2, "D's labelled self-loop has neither its top nor its bottom free; " +
-			"C's free ports are walled in by lines passing beside it, so F -> C finds no way"},
+		"dense-self-loops": {1, "D's labelled self-loop has neither its top nor its bottom free"},
 	})
 }
 

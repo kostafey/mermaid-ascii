@@ -186,7 +186,8 @@ Without this a node with a fan-out of four or more cannot be routed, and
 fan-out is the shape the task is about. The `rows`/`columns` attributes
 are not ported (neither syntax has them). **Decided (§13 Q1):** the task
 lists "multi-cell nodes" as out of scope; the automatic growth stays and
-only the user-set sizes are dropped.
+only the user-set sizes are dropped. A node with edges routed late, across
+a group frame (§5), keeps one free port beyond its ends.
 
 ### 3.2 Ranks
 
@@ -301,6 +302,15 @@ cell beside it, the commonest way it loses an edge (§11.3 of
 ALGORITHM.md). On 200 random graphs this and backtracking (§3.5) together
 cut the edges left unrouted from 163 to 63 of 2344, most of the rest a
 second self-loop at a node, which the self-loop table removes.
+
+**A toll on ports (new).** A* charges 12, two bends, for entering a free
+cell beside a node that still waits for edges of its own, so that a line
+passing by takes such a cell only when going round costs more. The reserve
+above closes a node's cells only once there are no more of them than
+edges waiting; until then a line passing by took them, and one going round
+a corner took two at once. On the 1000 random graphs of `TestRandom` the
+toll cuts the edges left unrouted from 120 to 72 of 17123, and in the
+corpus it routes the edge `F -> C` of `dense-self-loops`.
 
 **Joints.** Graph::Easy makes joints only for edges sharing a numbered port
 (ALGORITHM.md §7.6), which neither Mermaid nor our DOT subset can express.
@@ -498,10 +508,19 @@ As built in step 7:
   with exactly one end inside, and the inside of a group is open only to
   edges with an end in it. A member counts these edges for its growth and
   its reserved ports.
-- On 300 random graphs with nested groups, 168 of 3852 edges stay
-  unrouted (all reported); none in the upstream fixtures. Routing those
-  edges in the common parent's layout with backtracking, as point 3 above
-  describes, is the next improvement.
+- Those edges found the cells beside their ends taken: by lines routed
+  before them passing by, by the node's own edges, by a neighbour's edges
+  where two nodes one cell apart share that cell. Three changes keep
+  them: the toll on ports (§3.7); a node with edges routed late keeps one
+  free port beyond its ends (§3.1); and an edge still without a path then
+  takes the place of one routed edge in its way, beside its ends first,
+  then in the box between them, at most 16 tried, which is routed again
+  after it, both put back when either fails. On 300 random graphs with
+  nested groups the edges left unrouted went from 168 to 72, 31 and 5 of
+  3852 with each change; none in the upstream fixtures or the corpora.
+  Point 3 above, routing these edges in the common parent's layout with
+  backtracking, is then not needed: in that layout every node is already
+  fixed, so backtracking there could only re-place blocks.
 
 This guarantees the checker's group property by construction. It costs
 Graph::Easy fidelity for graphs with groups, which is unavoidable given
@@ -780,10 +799,8 @@ runs for the easy layout.
   graph-easy loses edges; each has its DOT twin in
   `pkg/dot/testdata/cases/`, and `pkg/dot`'s `TestSameAsMermaid` requires
   the two drawings to be byte-identical (task §8). The dense graph loses
-  2 of 14 edges, pinned by name: a labelled self-loop whose node has
-  neither its top nor its bottom free, and an edge to a node whose free
-  ports are walled in by lines passing beside it (ports in reserve count
-  free cells, not reachable ones). Mermaid puts into a `subgraph` only
+  1 of 14 edges, pinned by name: a labelled self-loop whose node has
+  neither its top nor its bottom free. Mermaid puts into a `subgraph` only
   the nodes created inside it, DOT every node mentioned there, so the
   twins declare groups before their edges.
 

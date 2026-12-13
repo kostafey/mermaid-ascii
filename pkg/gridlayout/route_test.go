@@ -130,3 +130,53 @@ func TestStraighten(t *testing.T) {
 		t.Errorf("straighten a single bend = %v", got)
 	}
 }
+
+// TestRemovePath: taking a path out frees its cells, leaves the other
+// edge's piece where the two crossed, and the undo log puts it all back,
+// which the repair of edges into groups relies on (DESIGN.md §5).
+func TestRemovePath(t *testing.T) {
+	g := newEngine(testModel("A>B", "C>D"))
+	g.placeAt(0, Coord{1, 0})
+	g.placeAt(1, Coord{1, 4})
+	g.placeAt(2, Coord{-1, 2})
+	g.placeAt(3, Coord{3, 2})
+	line := func(sides Sides, cells ...Coord) []piece {
+		out := make([]piece, len(cells))
+		for i, c := range cells {
+			out[i] = piece{at: c, sides: sides}
+		}
+		return out
+	}
+	g.addPath(0, line(north|south, Coord{1, 1}, Coord{1, 2}, Coord{1, 3}))
+	g.addPath(1, line(east|west, Coord{0, 2}, Coord{1, 2}, Coord{2, 2}))
+	cross := Coord{1, 2}
+	before := map[Coord]cell{} // lookup only
+	for _, c := range append(cellsOf(g.edges[0].path), cellsOf(g.edges[1].path)...) {
+		before[c] = g.cells[c]
+	}
+	paths := [2][]piece{g.edges[0].path, g.edges[1].path}
+
+	mark := len(g.log)
+	g.removePath(0)
+	if g.edges[0].path != nil {
+		t.Errorf("A -> B keeps its path")
+	}
+	for _, c := range []Coord{{1, 1}, {1, 3}} {
+		if g.occupied(c) {
+			t.Errorf("%v is still taken", c)
+		}
+	}
+	if cl := g.cells[cross]; cl.pieces[0].edge != 1 || cl.pieces[1].edge >= 0 {
+		t.Errorf("at the crossing: %+v, want C -> D's piece alone", cl.pieces)
+	}
+
+	g.revert(mark)
+	for c, want := range before {
+		if got := g.cells[c]; got != want {
+			t.Errorf("%v after revert: %+v, want %+v", c, got, want)
+		}
+	}
+	if !reflect.DeepEqual([2][]piece{g.edges[0].path, g.edges[1].path}, paths) {
+		t.Errorf("paths after revert differ")
+	}
+}

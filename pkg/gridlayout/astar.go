@@ -91,6 +91,8 @@ type astar struct {
 	// free cell, where an edge label can go (DESIGN.md §3.8). The state
 	// then also holds whether the path has had one.
 	straight bool
+	// toll, when set, is an extra cost for entering a cell.
+	toll func(Coord) int
 }
 
 // astarPath is a found path: its cells from the start to the stop cell,
@@ -146,9 +148,16 @@ func (a *astar) run() (astarPath, error) {
 	}
 	cellIndex := func(c Coord) int { return (c.Y-a.min.Y)*w + (c.X - a.min.X) }
 	uses := make([]cellUse, w*h)
+	var tolls []int
+	if a.toll != nil {
+		tolls = make([]int, w*h)
+	}
 	for y := a.min.Y; y <= a.max.Y; y++ {
 		for x := a.min.X; x <= a.max.X; x++ {
 			uses[cellIndex(Coord{x, y})] = a.use(Coord{x, y})
+			if tolls != nil {
+				tolls[cellIndex(Coord{x, y})] = a.toll(Coord{x, y})
+			}
 		}
 	}
 	stopAt := make([]int32, w*h) // stop index + 1 by cell, 0 if none
@@ -280,6 +289,9 @@ func (a *astar) run() (astarPath, error) {
 			}
 			ns := state(next, d, nb)
 			ng := e.g + stepCost(dir, d, u)
+			if tolls != nil {
+				ng += tolls[cellIndex(next)]
+			}
 			if old := g[ns]; old != none && int(old) <= ng {
 				continue
 			}

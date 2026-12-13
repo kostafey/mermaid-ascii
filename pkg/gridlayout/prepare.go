@@ -13,7 +13,8 @@ package gridlayout
 //
 //	free = Σ north, south: 1 + cx/2  +  Σ east, west: 1 + cy/2
 //
-// where a sink does not count the side the flow points to.
+// where a sink does not count the side the flow points to. A node with
+// edges routed late keeps one free port more (slack).
 func (g *engine) grow() {
 	for n := range g.nodes {
 		nd := &g.nodes[n]
@@ -22,8 +23,10 @@ func (g *engine) grow() {
 		}
 		nd.cx, nd.cy = 1, 1
 		ends, outgoing := nd.outer, nd.outer > 0
+		late := nd.outer > 0
 		for _, i := range g.incident[n] {
 			e := g.edges[i]
+			late = late || !e.route
 			if e.from == n {
 				outgoing = true
 				ends++
@@ -35,7 +38,7 @@ func (g *engine) grow() {
 				ends--
 			}
 		}
-		if ends < 4 {
+		if ends+slack(late) < 4 {
 			continue
 		}
 		size := [2]*int{&nd.cx, &nd.cy}
@@ -54,10 +57,21 @@ func (g *engine) grow() {
 					free += 1 + nd.cy/2
 				}
 			}
-			if free >= ends {
+			if free >= ends+slack(late) {
 				break
 			}
 			*size[k%2] += 2
 		}
 	}
+}
+
+// slack is the free port a node keeps beyond its edge ends when some of
+// its edges are routed late, across a group frame (DESIGN.md §5): those
+// find the node's other ports taken by edges routed before, and a port it
+// shares with a neighbour reserved for that one.
+func slack(late bool) int {
+	if late {
+		return 1
+	}
+	return 0
 }

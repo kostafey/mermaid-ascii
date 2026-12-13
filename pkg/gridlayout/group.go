@@ -287,6 +287,7 @@ func layoutGroups(m graphmodel.Model) *engine {
 
 	g := newEngine(m)
 	g.groups, g.nodeGroup = tree, in
+	g.guard = true
 	g.run.failed = make([]error, len(g.edges))
 	for _, pn := range content.nodes {
 		nd := &g.nodes[pn.n]
@@ -332,5 +333,65 @@ func layoutGroups(m graphmodel.Model) *engine {
 			g.run.failed[e] = g.trace(e)
 		}
 	}
+	g.repair()
 	return g
+}
+
+// maxRepairs is how many routed edges an edge without a path may try to
+// take the place of.
+const maxRepairs = 16
+
+// repair gives each edge left without a path a second chance: it takes
+// the place of a routed edge near its ends, which is then routed again;
+// when either fails, both stay as they were (DESIGN.md §5).
+func (g *engine) repair() {
+	for e := range g.edges {
+		if g.edges[e].path != nil {
+			continue
+		}
+		for _, f := range g.blockers(e) {
+			mark := len(g.log)
+			g.removePath(f)
+			if g.trace(e) == nil && g.trace(f) == nil {
+				g.run.failed[e] = nil
+				break
+			}
+			g.revert(mark)
+		}
+	}
+}
+
+// blockers are the routed edges that may be in edge e's way, at most
+// maxRepairs of them: first those beside its ends, then those in the box
+// between them, each in index order.
+func (g *engine) blockers(e int) []int {
+	ed := g.edges[e]
+	a, b := g.nodes[ed.from], g.nodes[ed.to]
+	if !a.placed || !b.placed {
+		return nil
+	}
+	near := func(nd node, c Coord) bool {
+		return c.X >= nd.pos.X-1 && c.X <= nd.pos.X+nd.cx && c.Y >= nd.pos.Y-1 && c.Y <= nd.pos.Y+nd.cy
+	}
+	lo := Coord{min(a.pos.X, b.pos.X) - 1, min(a.pos.Y, b.pos.Y) - 1}
+	hi := Coord{max(a.pos.X+a.cx, b.pos.X+b.cx), max(a.pos.Y+a.cy, b.pos.Y+b.cy)}
+	var first, then []int
+	for f, fd := range g.edges {
+		if f == e || fd.path == nil {
+			continue
+		}
+		beside, inBox := false, false
+		for _, p := range fd.path {
+			beside = beside || near(a, p.at) || near(b, p.at)
+			inBox = inBox || p.at.X >= lo.X && p.at.X <= hi.X && p.at.Y >= lo.Y && p.at.Y <= hi.Y
+		}
+		switch {
+		case beside:
+			first = append(first, f)
+		case inBox:
+			then = append(then, f)
+		}
+	}
+	out := append(first, then...)
+	return out[:min(len(out), maxRepairs)]
 }

@@ -55,6 +55,10 @@ func (g *engine) searchPath(e int, reserved map[Coord]bool, free func(Coord) boo
 		return g.useFor(e, c)
 	}
 	a := &astar{use: use, min: lo, max: hi, cancel: g.cancel, loop: ed.from == ed.to, straight: straight}
+	if g.guard {
+		toll := g.portTolls(e, reserved)
+		a.toll = func(c Coord) int { return toll[c] }
+	}
 	for _, p := range g.nearPlaces(ed.from, g.nodes[ed.from].pos, 1, turnLeft(g.flow), true) {
 		a.starts = append(a.starts, astarStart{at: p.at, out: p.side})
 	}
@@ -287,12 +291,30 @@ func straighten(cells []Coord, out, into Sides, free func(Coord) bool) []Coord {
 	}
 }
 
-// reservedPorts are the free cells beside a placed node other than e's
-// ends that the node needs for its own edges still to be routed: all its
-// free side cells when there are no more of them than edge ends waiting.
-// Graph::Easy routes past such a node and later finds no free cell beside
-// it (ALGORITHM.md §11.3); this is new.
-func (g *engine) reservedPorts(e int) map[Coord]bool {
+// costPort is the toll for passing through a free cell beside a node that
+// still waits for edges of its own.
+var costPort = 12
+
+// portTolls charges costPort for the free cells beside every node with
+// edges still to route other than e (DESIGN.md §5).
+func (g *engine) portTolls(e int, reserved map[Coord]bool) map[Coord]int {
+	pending := g.pending(e)
+	toll := map[Coord]int{} // lookup only
+	for n, nd := range g.nodes {
+		if !nd.placed || pending[n] == 0 {
+			continue
+		}
+		for _, p := range g.nearPlaces(n, nd.pos, 1, g.flow, false) {
+			if !reserved[p.at] {
+				toll[p.at] = costPort
+			}
+		}
+	}
+	return toll
+}
+
+// pending counts, per node, the edge ends still to route other than e's.
+func (g *engine) pending(e int) []int {
 	pending := make([]int, len(g.nodes))
 	for n, nd := range g.nodes {
 		pending[n] = nd.outer
@@ -304,6 +326,16 @@ func (g *engine) reservedPorts(e int) map[Coord]bool {
 		pending[ed.from]++
 		pending[ed.to]++ // a self-loop takes two sides
 	}
+	return pending
+}
+
+// reservedPorts are the free cells beside a placed node other than e's
+// ends that the node needs for its own edges still to be routed: all its
+// free side cells when there are no more of them than edge ends waiting.
+// Graph::Easy routes past such a node and later finds no free cell beside
+// it (ALGORITHM.md §11.3); this is new.
+func (g *engine) reservedPorts(e int) map[Coord]bool {
+	pending := g.pending(e)
 	reserved := map[Coord]bool{} // lookup only
 	for n, nd := range g.nodes {
 		if !nd.placed || pending[n] == 0 || n == g.edges[e].from || n == g.edges[e].to {

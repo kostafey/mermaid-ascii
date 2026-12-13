@@ -180,6 +180,33 @@ func (g *engine) addPath(e int, path []piece) {
 	g.setPath(e, path)
 }
 
+// removePath takes edge e's path out of the grid: a crossing keeps the
+// other edge's piece, a frame cell its frame.
+func (g *engine) removePath(e int) {
+	for _, p := range g.edges[e].path {
+		cl := g.cells[p.at]
+		switch {
+		case cl.pieces[1].edge == e:
+			cl.pieces[1] = noPiece
+		case cl.pieces[1].edge >= 0:
+			cl.pieces[0], cl.pieces[1] = cl.pieces[1], noPiece
+		case cl.border != 0:
+			cl.pieces[0] = noPiece
+		default:
+			g.clearCell(p.at)
+			continue
+		}
+		g.setCell(p.at, cl)
+	}
+	g.setPath(e, nil)
+}
+
+func (g *engine) clearCell(c Coord) {
+	prev, had := g.cells[c]
+	g.log = append(g.log, undo{kind: undoCell, at: c, prev: prev, had: had})
+	delete(g.cells, c)
+}
+
 // bounds is the box around every placed node, routed piece and reserved
 // cell, grown by
 // one cell on each side: the A* search box, as Graph::Easy's covers every
