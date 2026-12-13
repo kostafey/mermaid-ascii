@@ -331,9 +331,12 @@ label cells (ALGORITHM.md §11.1). Where the text goes inside the cell
   stays whole and multi-line labels stack upward; the row grows by the
   number of lines;
 - on a **vertical** piece, in the line itself, as classic does
-  (`│` / `yes` / `│`): the column grows only to the label's width instead
-  of twice the label beside a centred line, which in a top-down graph
-  would widen every box in that column (ALGORITHM.md §11.1).
+  (`│` / `yes` / `│`): the column grows only to the label's width and a
+  blank either side, instead of twice the label beside a centred line,
+  which in a top-down graph would widen every box in that column
+  (ALGORITHM.md §11.1). The blanks keep the label off a box or a line
+  in the next column (`rollback│ Merge` before them) and off another
+  label there (`render.pyexit 1`).
 
 Choice of the piece:
 
@@ -391,7 +394,9 @@ classic does in `draw.go:textCells`):
   them);
 - a self-loop is a three-sided loop against the node's border, out and
   back in two characters apart: its cell takes 5×2 above or below a node,
-  3×5 beside it (the box is then 5 rows high);
+  3×5 beside it (the box is then 5 rows high). A label goes over the loop
+  above a node, as wide as its run; below a node it goes between the
+  legs, with a blank either side (`│ retry ▲`);
 - lines run on the **centre** of their grid column and row, the left or
   upper of two middles (Graph::Easy: column 2 and row h−2 of the cell), so
   a vertical edge leaves a box under its middle, as in classic;
@@ -426,7 +431,10 @@ a time, columns then rows, the one-dimensional compaction of VLSI layout:
   moves with it in rows and slides along it in columns, between the
   piece's ends or crossings.
 - **Gaps.** Two hard characters next to each other in a row, or one row
-  apart, keep a blank between them; two boxes or frames side by side keep
+  apart, keep a blank between them, and two labels of different edges on
+  one row keep two, whatever lies between, so as not to read as one;
+  squeezing rows, two labels less than that apart across stay on
+  different rows. Two boxes or frames side by side keep
   the padding (`-x`, `-y`), or a blank when one is inside the other, also
   when they are up to the padding apart across the axis, so that what was
   beside each other diagonally does not end up too close above each other.

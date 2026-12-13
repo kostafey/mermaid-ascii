@@ -105,7 +105,7 @@ func (g *engine) labelOf(e int, p piece) ([]string, int) {
 func (g *engine) pieceSize(e int, p piece, o graphmodel.Options) (w, h int) {
 	lines, lw := g.labelOf(e, p)
 	if isLoop(g.edges[e].path) {
-		span := max(lw, 1)
+		span := loopSpan(lw, p.start)
 		switch p.start {
 		case south: // above the node: the label over the loop
 			return span + 4, len(lines) + 2
@@ -116,8 +116,8 @@ func (g *engine) pieceSize(e int, p piece, o graphmodel.Options) (w, h int) {
 	}
 	if p.label && p.sides == east|west { // the label above the line
 		w, h = lw+2, 2*len(lines)+1
-	} else if p.label { // the label in the line
-		w, h = lw, len(lines)+2
+	} else if p.label { // the label in the line, a blank either side
+		w, h = lw+2, len(lines)+2
 	}
 	if p.sides&(east|west) != 0 {
 		h = max(h, 1)
@@ -547,6 +547,17 @@ func halfLine(r graphmodel.Rect, cx, cy int, s Sides, in bool) []Coord {
 	return out
 }
 
+// loopSpan is the run of a self-loop between its legs, above or below
+// the node (start south or north), for a label lw wide. Above, the label
+// goes over the run, as wide as it; below, it goes between the legs, a
+// blank either side.
+func loopSpan(lw int, start Sides) int {
+	if start == north && lw > 0 {
+		return lw + 2
+	}
+	return max(lw, 1)
+}
+
 // loopCells draws a self-loop beside the node, against the node's border:
 // out from the border, round and back in further along. Above or below
 // the node its run between the legs is as long as the label, which goes
@@ -558,7 +569,7 @@ func halfLine(r graphmodel.Rect, cx, cy int, s Sides, in bool) []Coord {
 //	┴──
 func loopCells(p piece, cols, rows *axis, lines []string, lw int) (core []Coord, src, dst Coord, labels []graphmodel.TextAt) {
 	r, cx, cy := cellRect(p.at, cols, rows)
-	span := max(lw, 1)
+	span := loopSpan(lw, p.start)
 	left := cx - (span+1)/2
 	right := left + span + 1
 	run := func(y int) []Coord {

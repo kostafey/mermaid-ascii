@@ -441,6 +441,31 @@ func (s *squeeze) separate() {
 		return 2
 	})
 	link(objects, s.apart)
+	// Two labels on one row keep two blanks between them, whatever lies
+	// between, so as not to read as one; squeezing rows, two labels closer
+	// than that across stay on different rows.
+	var labels []entry
+	for i, h := range s.hards {
+		switch {
+		case h.label < 0:
+		case s.alongX:
+			labels = append(labels, entry{h.across, h.along, i})
+		default:
+			for k := 0; k < 3; k++ {
+				labels = append(labels, entry{h.across + k, h.along, i})
+			}
+		}
+	}
+	slices.SortFunc(labels, order)
+	link(labels, func(a, b hard) int {
+		switch {
+		case a.label == b.label:
+			return 0
+		case s.alongX:
+			return 3
+		}
+		return 1
+	})
 }
 
 // solve places every unit as near the start of the axis as the gaps

@@ -10,6 +10,7 @@ import (
 
 	"github.com/AlexanderGrooff/mermaid-ascii/pkg/graphmodel"
 	"github.com/AlexanderGrooff/mermaid-ascii/pkg/gridlayout"
+	"github.com/AlexanderGrooff/mermaid-ascii/pkg/gridlayout/internal/cells"
 	"github.com/AlexanderGrooff/mermaid-ascii/pkg/gridlayout/verify"
 )
 
@@ -67,6 +68,10 @@ func checkWith(t *testing.T, m graphmodel.Model, o graphmodel.Options) (text str
 	}
 	for _, ascii := range []bool{false, true} {
 		text = gridlayout.Draw(m, p, ascii)
+		if err := labelsApart(p, text); err != nil {
+			t.Errorf("ascii=%v: %v\n%s", ascii, err, text)
+			return text, len(unroutable), len(unlabelled)
+		}
 		for _, pr := range verify.Check(m, p, text) {
 			if pr.Property == verify.Paths && unroutable[pr.Subject] ||
 				pr.Property == verify.Labels && (unroutable[pr.Subject] || unlabelled[pr.Subject]) {
@@ -83,6 +88,55 @@ func checkWith(t *testing.T, m graphmodel.Model, o graphmodel.Options) (text str
 		t.Errorf("the squeeze gave up")
 	}
 	return text, len(unroutable), len(unlabelled)
+}
+
+// labelsApart checks that every line of an edge label has a blank or the
+// border of the drawing on either side, and no other edge's label one
+// blank away on its row: two labels a blank apart read as one.
+func labelsApart(p graphmodel.Placed, text string) error {
+	var rows [][]string // the drawing by columns; "" after a wide cluster
+	for _, line := range strings.Split(text, "\n") {
+		var row []string
+		for _, c := range cells.Split(line) {
+			row = append(row, c.Text)
+			for k := 1; k < c.Width; k++ {
+				row = append(row, "")
+			}
+		}
+		rows = append(rows, row)
+	}
+	at := func(x, y int) string {
+		if y < 0 || y >= len(rows) || x < 0 || x >= len(rows[y]) {
+			return " "
+		}
+		return rows[y][x]
+	}
+	owner := map[[2]int]int{} // lookup only: a label character's edge
+	for i, ec := range p.Edges {
+		for _, t := range ec.Label {
+			for k := 0; k < cells.Width(t.Text); k++ {
+				owner[[2]int{t.X + k, t.Y}] = i
+			}
+		}
+	}
+	for i, ec := range p.Edges {
+		for _, t := range ec.Label {
+			if t.Text == "" {
+				continue
+			}
+			for _, x := range []int{t.X - 1, t.X + cells.Width(t.Text)} {
+				if at(x, t.Y) != " " {
+					return fmt.Errorf("label %q of edge %d touches %q at (%d,%d)", t.Text, i, at(x, t.Y), x, t.Y)
+				}
+			}
+			for _, x := range []int{t.X - 2, t.X + cells.Width(t.Text) + 1} {
+				if o, ok := owner[[2]int{x, t.Y}]; ok && o != i {
+					return fmt.Errorf("label %q of edge %d at (%d,%d) is a blank from a label of edge %d", t.Text, i, t.X, t.Y, o)
+				}
+			}
+		}
+	}
+	return nil
 }
 
 func TestEasySmall(t *testing.T) {
@@ -104,6 +158,24 @@ func TestEasySmall(t *testing.T) {
 +---+
 | B |
 +---+`},
+		// Labels of the two edges between a pair, side by side, two blanks
+		// apart; they touched before (render.pyexit 1).
+		{"labels of opposite edges", graphmodel.Model{
+			Nodes: []graphmodel.Node{{ID: "A", Label: []string{"A"}}, {ID: "B", Label: []string{"B"}}},
+			Edges: []graphmodel.Edge{
+				{From: 0, To: 1, Head: graphmodel.HeadArrow, Label: "render.py"},
+				{From: 1, To: 0, Head: graphmodel.HeadArrow, Label: "exit 1"},
+			},
+		}, `
++---------+       
+|    A    |<--+   
++---------+   |   
+     |        |   
+ render.py  exit 1
+     v        |   
++---------+   |   
+|    B    |---+   
++---------+       `},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			p, _ := gridlayout.Easy{}.Place(tc.m, options)
