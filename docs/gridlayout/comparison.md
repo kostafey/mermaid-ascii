@@ -23,7 +23,7 @@ Over the 174 graphs both draw (651 edges):
 
 | | Graph::Easy | easy |
 |---|---|---|
-| area, characters | 85100 | 74482 (87%) |
+| area, characters | 85100 | 73996 (86%) |
 | bends | 292 | 313 |
 | crossings | 16 | 8 |
 | lost edges | 2 | 3 |
@@ -75,11 +75,11 @@ Graph::Easy's, or has more crossings.
 | graph | Graph::Easy | easy | why |
 |---|---|---|---|
 | [t/in 10_repair](#tin-10_repair) | 61×51 | 74×42 | crossings 1 > 0 |
-| [t/in 1_empty_group](#tin-1_empty_group) | 11×3 | 13×6 | 236% of the area |
+| [t/in 1_empty_group](#tin-1_empty_group) | 11×3 | 11×6 | 200% of the area |
 | [t/in 2_group_no_border](#tin-2_group_no_border) | 23×6 | 27×7 | 136% of the area |
 | [t/in 2_invisible_right](#tin-2_invisible_right) | 12×3 | 17×3 | 141% of the area |
 | [t/in 3_edge_start](#tin-3_edge_start) | 15×6 | 15×9 | 150% of the area |
-| [t/in 3_empty_group](#tin-3_empty_group) | 15×7 | 22×10 | 209% of the area |
+| [t/in 3_empty_group](#tin-3_empty_group) | 15×7 | 19×10 | 180% of the area |
 | [t/in 3_list_attr](#tin-3_list_attr) | 49×3 | 29×9 | 177% of the area |
 | [t/in 3_lists](#tin-3_lists) | 35×3 | 23×9 | 197% of the area |
 | [t/in 4_endless_loop_2](#tin-4_endless_loop_2) | 15×6 | 15×9 | 150% of the area |
@@ -109,7 +109,7 @@ Graph::Easy's, or has more crossings.
 | [t/in 10borders](#tin-10borders) | 31×15 | 0 | 0 | 0 | 31×15 | 0 | 0 | 0 |
 | [t/in 18_multiples](#tin-18_multiples) | 74×36 | 9 | 0 | 0 | 74×35 | 9 | 0 | 0 |
 | [t/in 1_bidi_loop](#tin-1_bidi_loop) | 20×10 | 8 | 0 | 0 | 12×9 | 8 | 0 | 0 |
-| [t/in 1_empty_group](#tin-1_empty_group) | 11×3 | 0 | 0 | 0 | 13×6 | 0 | 0 | 0 |
+| [t/in 1_empty_group](#tin-1_empty_group) | 11×3 | 0 | 0 | 0 | 11×6 | 0 | 0 | 0 |
 | [t/in 1_selfloop](#tin-1_selfloop) | 8×6 | 2 | 0 | 0 | 7×5 | 2 | 0 | 0 |
 | [t/in 1_selfloop_2](#tin-1_selfloop_2) | 62×10 | 8 | 0 | 0 | 25×10 | 8 | 0 | 1 |
 | [t/in 1_selfloop_label](#tin-1_selfloop_label) | 25×6 | 2 | 0 | 0 | 21×6 | 2 | 0 | 0 |
@@ -157,7 +157,7 @@ Graph::Easy's, or has more crossings.
 | [t/in 3_edge_labels_from_class](#tin-3_edge_labels_from_class) | 35×3 | 0 | 0 | 0 | 29×3 | 0 | 0 | 0 |
 | [t/in 3_edge_repair](#tin-3_edge_repair) | 44×13 | 4 | 0 | 0 | 44×9 | 1 | 0 | 0 |
 | [t/in 3_edge_start](#tin-3_edge_start) | 15×6 | 0 | 0 | 0 | 15×9 | 0 | 0 | 0 |
-| [t/in 3_empty_group](#tin-3_empty_group) | 15×7 | 0 | 0 | 0 | 22×10 | 0 | 0 | 0 |
+| [t/in 3_empty_group](#tin-3_empty_group) | 15×7 | 0 | 0 | 0 | 19×10 | 0 | 0 | 0 |
 | [t/in 3_flow](#tin-3_flow) | 31×9 | 0 | 0 | 0 | 13×15 | 0 | 0 | 0 |
 | [t/in 3_group_align_center](#tin-3_group_align_center) | 48×9 | 0 | 0 | 0 | 49×11 | 0 | 0 | 0 |
 | [t/in 3_inherit](#tin-3_inherit) | 14×15 | 0 | 0 | 0 | 14×15 | 0 | 0 | 0 |
@@ -240,7 +240,7 @@ Graph::Easy's, or has more crossings.
 | [t/in 7_cluster](#tin-7_cluster) | 19×5 | 0 | 0 | 0 | — | — | — | — |
 | [t/in 7_star](#tin-7_star) | 43×18 | 0 | 0 | 0 | 45×21 | 0 | 0 | 0 |
 | [t/in 7_tree](#tin-7_tree) | 28×21 | 2 | 0 | 0 | 41×15 | 0 | 0 | 0 |
-| [t/in 8_align](#tin-8_align) | 71×21 | 0 | 0 | 0 | 80×21 | 0 | 0 | 0 |
+| [t/in 8_align](#tin-8_align) | 71×21 | 0 | 0 | 0 | 62×21 | 0 | 0 | 0 |
 | [t/in 8_basename](#tin-8_basename) | 14×18 | 0 | 0 | 0 | — | — | — | — |
 | [t/in 8_chain](#tin-8_chain) | 88×15 | 0 | 0 | 0 | 88×15 | 0 | 0 | 0 |
 | [t/in 8_endless_loop](#tin-8_endless_loop) | 25×12 | 2 | 0 | 0 | — | — | — | — |
@@ -280,7 +280,7 @@ Graph::Easy's, or has more crossings.
 | [t/in/dot 4_html_like](#tindot-4_html_like) | 5×12 | 0 | 0 | 0 | — | — | — | — |
 | [t/in/dot 4_record](#tindot-4_record) | 26×9 | 0 | 0 | 0 | — | — | — | — |
 | [t/in/dot 4_strings](#tindot-4_strings) | 18×18 | 0 | 0 | 0 | 20×18 | 0 | 0 | 0 |
-| [t/in/dot 4_uppercase](#tindot-4_uppercase) | 16×23 | 0 | 0 | 0 | 12×22 | 0 | 0 | 0 |
+| [t/in/dot 4_uppercase](#tindot-4_uppercase) | 16×23 | 0 | 0 | 0 | 9×22 | 0 | 0 | 0 |
 | [t/in/dot 5_scope_atr](#tindot-5_scope_atr) | 13×17 | 0 | 0 | 0 | 25×11 | 2 | 0 | 0 |
 | [t/in/dot 5_scopes](#tindot-5_scopes) | 25×15 | 2 | 0 | 0 | 25×11 | 2 | 0 | 0 |
 | [t/in/dot 5_scopes_chain](#tindot-5_scopes_chain) | 25×15 | 2 | 0 | 0 | 25×11 | 2 | 0 | 0 |
@@ -471,15 +471,15 @@ To look at: crossings 1 > 0.
 <a id="tin-1_empty_group"></a>
 ### t/in 1_empty_group
 
-To look at: 236% of the area.
+To look at: 200% of the area.
 
 ```text
 ┌─────────┐      ┌─────────┐
 │ Outside │      │ Outside │
 └─────────┘      └─────────┘
-                 ┌─ Group ───┐
-                 │           │
-                 └───────────┘
+                 ┌─ Group ─┐
+                 │         │
+                 └─────────┘
 ```
 
 <a id="tin-1_selfloop"></a>
@@ -1081,19 +1081,19 @@ To look at: 150% of the area.
 <a id="tin-3_empty_group"></a>
 ### t/in 3_empty_group
 
-To look at: 209% of the area.
+To look at: 180% of the area.
 
 ```text
                      ┌───┐
 ┌───┐     ┌───┐      │ C │
 │ A │ ──> │ B │      └───┘
-└───┘     └───┘      ┌────────────────────┐
-┌───┐                │                    │
-│ C │                │    ┌───┐     ┌───┐ │
-└───┘                │    │ A ├────►│ B │ │
-                     │    └───┘     └───┘ │
-                     │                    │
-                     └────────────────────┘
+└───┘     └───┘      ┌─────────────────┐
+┌───┐                │                 │
+│ C │                │ ┌───┐     ┌───┐ │
+└───┘                │ │ A ├────►│ B │ │
+                     │ └───┘     └───┘ │
+                     │                 │
+                     └─────────────────┘
 ```
 
 <a id="tin-3_flow"></a>
@@ -1522,9 +1522,9 @@ To look at: 197% of the area.
 ### t/in 4_collapse
 
 ```text
-┌───────────┐  S P A C E   ┌───────────┐      ┌───────────┐ A B C D   ┌───────────┐
-│ S P A C E │ ───────────> │ S P A C Y │      │   A B C   ├──────────►│   X Z Y   │
-└───────────┘              └───────────┘      └───────────┘           └───────────┘
+┌───────────┐  S P A C E   ┌───────────┐      ┌───────────┐ A B C D  ┌───────────┐
+│ S P A C E │ ───────────> │ S P A C Y │      │   A B C   ├─────────►│   X Z Y   │
+└───────────┘              └───────────┘      └───────────┘          └───────────┘
 ┌───────────┐  A B C D     ┌───────────┐      ┌───────────┐ S P A C E ┌───────────┐
 │   A B C   │ ───────────> │   X Z Y   │      │ S P A C E ├──────────►│ S P A C Y │
 └───────────┘              └───────────┘      └───────────┘           └───────────┘
@@ -1686,9 +1686,9 @@ To look at: 197% of the area.
 ### t/in 4_edge_types
 
 ```text
-┌───────────────┐              ┌──────────────┐      ┌───────────────┐           ┌──────────────┐
-│    Bingen     │ <──────────> │    Mainz     │      │    Bingen     │◄─────────►│    Mainz     │
-└───────────────┘              └──────────────┘      └───────────────┘           └──────────────┘
+┌───────────────┐              ┌──────────────┐      ┌───────────────┐     ┌──────────────┐
+│    Bingen     │ <──────────> │    Mainz     │      │    Bingen     │◄───►│    Mainz     │
+└───────────────┘              └──────────────┘      └───────────────┘     └──────────────┘
 ┌───────────────┐  test-text   ┌──────────────┐      ┌───────────────┐ test-text ┌──────────────┐
 │ Bischofswerde │ ───────────> │ Finsterwalde │      │ Bischofswerde ├──────────►│ Finsterwalde │
 └───────────────┘              └──────────────┘      └───────────────┘           └──────────────┘
@@ -2647,20 +2647,20 @@ To look at: crossings 2 > 1.
   │              │             Left                 center        │   │      │ aligned text ├────────►│ Rightmost │
   │      B       │             align                 align        │ A │      │              │         │           │
   │              │ ─────────>  no border      ──>  no border  ──> │   │      └──────────────┘         └───────────┘
-  └──────────────┘                                                └───┘      ┌──────────────┐         ┌───────────┐           ┌───────────┐           ┌───┐
-  ┌──────────────┐  aligned   ┌───────────┐                                  │              │         │   Left    │           │  center   │           │   │
-  │    Center    │  left      │ Rightmost │                                  │      B       ├────────►│   align   ├──────────►│   align   ├──────────►│ A │
-  │ aligned text │ ─────────> │           │                                  │              │         │ no border │           │ no border │           │   │
-  └──────────────┘            └───────────┘                                  └──────────────┘         └───────────┘           └───────────┘           └───┘
-┌−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−┐                                ┌─ Nodes: ─────────────────────────────────────────────────────────────────────┐
-╎                                    Nodes: ╎                                │                                                                              │
-╎                                           ╎                                │                                     ┌─────────┐   label     ┌─────────┐      │
-╎ ┌──────────────┐    label   ┌───────────┐ ╎                                │                                     │  Right  │   text      │  Left   │      │
-╎ │        Right │     text   │ Left      │ ╎                                │                                     │ Aligned ├────────────►│ aligned │      │
-╎ │      Aligned │ ─────────> │ aligned   │ ╎                                │                                     │         │             │         │      │
-╎ └──────────────┘            └───────────┘ ╎                                │                                     └─────────┘             └─────────┘      │
-╎                                           ╎                                │                                                                              │
-└−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−┘                                └──────────────────────────────────────────────────────────────────────────────┘
+  └──────────────┘                                                └───┘      ┌──────────────┐     ┌───────────┐     ┌───────────┐     ┌───┐
+  ┌──────────────┐  aligned   ┌───────────┐                                  │              │     │   Left    │     │  center   │     │   │
+  │    Center    │  left      │ Rightmost │                                  │      B       ├────►│   align   ├────►│   align   ├────►│ A │
+  │ aligned text │ ─────────> │           │                                  │              │     │ no border │     │ no border │     │   │
+  └──────────────┘            └───────────┘                                  └──────────────┘     └───────────┘     └───────────┘     └───┘
+┌−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−┐                                ┌─ Nodes: ───────────────────────┐
+╎                                    Nodes: ╎                                │                                │
+╎                                           ╎                                │ ┌─────────┐ label  ┌─────────┐ │
+╎ ┌──────────────┐    label   ┌───────────┐ ╎                                │ │  Right  │ text   │  Left   │ │
+╎ │        Right │     text   │ Left      │ ╎                                │ │ Aligned ├───────►│ aligned │ │
+╎ │      Aligned │ ─────────> │ aligned   │ ╎                                │ │         │        │         │ │
+╎ └──────────────┘            └───────────┘ ╎                                │ └─────────┘        └─────────┘ │
+╎                                           ╎                                │                                │
+└−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−┘                                └────────────────────────────────┘
 ```
 
 <a id="tin-8_basename"></a>
@@ -3543,19 +3543,19 @@ To look at: 196% of the area.
 ╎   │          ╎      ┌───┐
 ╎   │ foo      ╎      │ d │
 ╎   ▼          ╎      └───┘
-╎ ┌⋯⋯⋯⋯⋯⋯⋯⋯⋯⋯┐ ╎      ┌──────────┐
-╎ ⋮    b     ⋮ ╎      │          │
-╎ └⋯⋯⋯⋯⋯⋯⋯⋯⋯⋯┘ ╎      │    ┌───┐ │
-╎              ╎      │    │ a │ │
-└−−−−−−−−−−−−−−┘      │    └─┬─┘ │
-  ┌⋯⋯⋯⋯⋯⋯⋯⋯⋯⋯┐        │      │   │
-  ⋮    c     ⋮        │     foo  │
-  └⋯⋯⋯⋯⋯⋯⋯⋯⋯⋯┘        │      ▼   │
-    │                 │    ┌───┐ │
-    │ foo             │    │ b │ │
-    ▼                 │    └───┘ │
-  ┌⋯⋯⋯⋯⋯⋯⋯⋯⋯⋯┐        │          │
-  ⋮    d     ⋮        └──────────┘
+╎ ┌⋯⋯⋯⋯⋯⋯⋯⋯⋯⋯┐ ╎      ┌───────┐
+╎ ⋮    b     ⋮ ╎      │       │
+╎ └⋯⋯⋯⋯⋯⋯⋯⋯⋯⋯┘ ╎      │ ┌───┐ │
+╎              ╎      │ │ a │ │
+└−−−−−−−−−−−−−−┘      │ └─┬─┘ │
+  ┌⋯⋯⋯⋯⋯⋯⋯⋯⋯⋯┐        │   │   │
+  ⋮    c     ⋮        │  foo  │
+  └⋯⋯⋯⋯⋯⋯⋯⋯⋯⋯┘        │   ▼   │
+    │                 │ ┌───┐ │
+    │ foo             │ │ b │ │
+    ▼                 │ └───┘ │
+  ┌⋯⋯⋯⋯⋯⋯⋯⋯⋯⋯┐        │       │
+  ⋮    d     ⋮        └───────┘
   └⋯⋯⋯⋯⋯⋯⋯⋯⋯⋯┘
 ```
 

@@ -453,7 +453,13 @@ a time, columns then rows, the one-dimensional compaction of VLSI layout:
   when they are up to the padding apart across the axis, so that what was
   beside each other diagonally does not end up too close above each other.
   Each gap is the smaller of that and what there is now, so the present
-  places satisfy every one of them.
+  places satisfy every one of them. The gaps hold within a cluster: the
+  parts of the graph (nodes joined by edges or by a group) whose
+  characters share a row (a column, squeezing rows), directly or through
+  other parts. Parts in rows of their own, one under the other as
+  Graph::Easy stacks the parts that share no edge, keep no gap to each
+  other, since no squeeze of columns can make them meet; with one, a
+  group under a longer chain stayed as wide as the chain (`8_align`).
 - **Solving.** These are difference constraints; their least solution,
   found by relaxation, puts everything as near the left (top) as they
   allow. It exists, because the present places satisfy them, and it moves

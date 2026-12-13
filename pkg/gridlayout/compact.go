@@ -74,10 +74,15 @@ type squeeze struct {
 	slide []int
 	// ref is where a root unit starts now, pos where it starts after.
 	ref, pos []int
+	// part is the part of the graph each unit belongs to, by the unit as
+	// it was made (graphParts).
+	part []int
 }
 
-func (s *squeeze) unit() int {
+// unit makes a unit of part of the graph part.
+func (s *squeeze) unit(part int) int {
 	s.parent = append(s.parent, len(s.parent))
+	s.part = append(s.part, part)
 	return len(s.parent) - 1
 }
 
@@ -173,6 +178,7 @@ func textPositions(t graphmodel.TextAt) [][2]int {
 // expected.
 func squeezeAxis(m graphmodel.Model, p graphmodel.Placed, alongX bool, gap, gapAcross int) (graphmodel.Placed, bool) {
 	s := &squeeze{alongX: alongX, gap: gap, gapAcross: gapAcross, at: map[[2]int]int{}}
+	nodePart, groupPart := graphParts(m)
 
 	// Boxes: the border on either end of each row (column).
 	boxUnit := make([]int, len(p.Nodes))
@@ -181,7 +187,7 @@ func squeezeAxis(m graphmodel.Model, p graphmodel.Placed, alongX bool, gap, gapA
 		if b.Rect.W == 0 {
 			continue
 		}
-		u := s.unit()
+		u := s.unit(nodePart[n])
 		boxUnit[n] = u
 		a0, a1, c0, c1 := s.rect(b.Rect)
 		for c := c0; c <= c1; c++ {
@@ -233,7 +239,7 @@ func squeezeAxis(m graphmodel.Model, p graphmodel.Placed, alongX bool, gap, gapA
 		if g.Rect.W < 2 || g.Rect.H < 2 {
 			continue
 		}
-		lo, hi := s.unit(), s.unit()
+		lo, hi := s.unit(groupPart[gi]), s.unit(groupPart[gi])
 		loUnit[gi], hiUnit[gi] = lo, hi
 		a0, a1, c0, c1 := s.rect(g.Rect)
 		for c := c0; c <= c1; c++ {
@@ -241,7 +247,7 @@ func squeezeAxis(m graphmodel.Model, p graphmodel.Placed, alongX bool, gap, gapA
 			s.addAt(a1, c, hi, hardHi)
 		}
 		if alongX && g.Label.Text != "" {
-			u := s.unit()
+			u := s.unit(groupPart[gi])
 			labelOfGroup[gi] = u
 			for x := g.Label.X - 1; x <= g.Label.X+cells.Width(g.Label.Text); x++ { // the blanks too
 				s.add(x, g.Label.Y, u, hardLine)
@@ -267,7 +273,7 @@ func squeezeAxis(m graphmodel.Model, p graphmodel.Placed, alongX bool, gap, gapA
 			if s.elastic(c) {
 				continue
 			}
-			us[k] = s.unit()
+			us[k] = s.unit(nodePart[m.Edges[i].From])
 			s.add(c.X, c.Y, us[k], hardLine)
 			if k > 0 && us[k-1] >= 0 {
 				a0, _ := s.split(cs[k-1].X, cs[k-1].Y)
@@ -296,7 +302,7 @@ func squeezeAxis(m graphmodel.Model, p graphmodel.Placed, alongX bool, gap, gapA
 			continue
 		}
 		us := edgeUnits[i]
-		lu := s.unit()
+		lu := s.unit(nodePart[m.Edges[i].From])
 		labelUnit[i] = lu
 		first, last, bottom := -1, -1, 0
 		for _, t := range ec.Label {
@@ -396,17 +402,24 @@ func (s *squeeze) xOf(h int) int {
 // other diagonally does not end up too close above each other. Hard
 // characters in one place belong together.
 func (s *squeeze) separate() {
-	type entry struct{ across, along, h int }
+	// cl is the cluster of the hard character: the gaps hold only within
+	// one (clusters).
+	type entry struct{ cl, across, along, h int }
+	cluster := s.clusters()
 	var near, objects []entry
 	for i, h := range s.hards {
-		near = append(near, entry{h.across, h.along, i}, entry{h.across + 1, h.along, i})
+		cl := cluster[i]
+		near = append(near, entry{cl, h.across, h.along, i}, entry{cl, h.across + 1, h.along, i})
 		if h.kind != hardLine {
 			for r := 0; r <= s.gapAcross; r++ {
-				objects = append(objects, entry{h.across + r, h.along, i})
+				objects = append(objects, entry{cl, h.across + r, h.along, i})
 			}
 		}
 	}
 	order := func(a, b entry) int {
+		if c := cmp.Compare(a.cl, b.cl); c != 0 {
+			return c
+		}
 		if c := cmp.Compare(a.across, b.across); c != 0 {
 			return c
 		}
@@ -419,7 +432,7 @@ func (s *squeeze) separate() {
 	slices.SortFunc(objects, order)
 	for _, es := range [][]entry{near, objects} {
 		for k := 1; k < len(es); k++ {
-			if a, b := es[k-1], es[k]; a.across == b.across && a.along == b.along {
+			if a, b := es[k-1], es[k]; a.cl == b.cl && a.across == b.across && a.along == b.along {
 				s.union(s.hards[a.h].unit, s.hards[b.h].unit)
 			}
 		}
@@ -428,7 +441,7 @@ func (s *squeeze) separate() {
 		for k := 1; k < len(es); k++ {
 			a, b := es[k-1], es[k]
 			ha, hb := s.hards[a.h], s.hards[b.h]
-			if a.across != b.across || s.find(ha.unit) == s.find(hb.unit) {
+			if a.cl != b.cl || a.across != b.across || s.find(ha.unit) == s.find(hb.unit) {
 				continue
 			}
 			s.seps = append(s.seps, sep{a.h, b.h, min(b.along-a.along, d(ha, hb))})
@@ -449,10 +462,10 @@ func (s *squeeze) separate() {
 		switch {
 		case h.label < 0:
 		case s.alongX:
-			labels = append(labels, entry{h.across, h.along, i})
+			labels = append(labels, entry{cluster[i], h.across, h.along, i})
 		default:
 			for k := 0; k < 3; k++ {
-				labels = append(labels, entry{h.across + k, h.along, i})
+				labels = append(labels, entry{cluster[i], h.across + k, h.along, i})
 			}
 		}
 	}
@@ -466,6 +479,90 @@ func (s *squeeze) separate() {
 		}
 		return 1
 	})
+}
+
+// clusters gives each hard character its cluster: the parts of the graph
+// (graphParts) whose characters share a row (a column, squeezing rows),
+// directly or through others. Parts in rows of their own, one under the
+// other as Graph::Easy stacks the parts that share no edge, keep no gap
+// to each other: no squeeze can make them meet, and with one, a part
+// under a wider one kept its width (8_align: the group under a long
+// chain stayed as wide as the chain). With one cluster, as in a graph of
+// one part, every gap holds as before.
+func (s *squeeze) clusters() []int {
+	type band struct{ lo, hi int }
+	bands := map[int]band{} // lookup only: by part
+	var parts []int
+	for _, h := range s.hards {
+		pt := s.part[h.unit]
+		b, ok := bands[pt]
+		if !ok {
+			parts = append(parts, pt)
+			b = band{h.across, h.across}
+		}
+		bands[pt] = band{min(b.lo, h.across), max(b.hi, h.across)}
+	}
+	slices.SortFunc(parts, func(a, b int) int {
+		if c := cmp.Compare(bands[a].lo, bands[b].lo); c != 0 {
+			return c
+		}
+		return cmp.Compare(a, b)
+	})
+	of := map[int]int{} // lookup only: a part's cluster
+	cl, reach := -1, 0
+	for k, pt := range parts {
+		if k == 0 || bands[pt].lo > reach {
+			cl++
+			reach = bands[pt].hi
+		}
+		reach = max(reach, bands[pt].hi)
+		of[pt] = cl
+	}
+	out := make([]int, len(s.hards))
+	for i, h := range s.hards {
+		out[i] = of[s.part[h.unit]]
+	}
+	return out
+}
+
+// graphParts numbers the parts of m: the nodes joined by edges, or in one
+// group, are one part. It returns the part of each node and each group.
+func graphParts(m graphmodel.Model) (node, group []int) {
+	root := make([]int, len(m.Nodes)+len(m.Groups))
+	for i := range root {
+		root[i] = i
+	}
+	find := func(x int) int {
+		for root[x] != x {
+			root[x] = root[root[x]]
+			x = root[x]
+		}
+		return x
+	}
+	join := func(a, b int) {
+		if a, b = find(a), find(b); a != b {
+			root[max(a, b)] = min(a, b)
+		}
+	}
+	for _, e := range m.Edges {
+		join(e.From, e.To)
+	}
+	for gi, g := range m.Groups {
+		for _, n := range g.Members {
+			join(len(m.Nodes)+gi, n)
+		}
+		if g.Parent >= 0 {
+			join(len(m.Nodes)+gi, len(m.Nodes)+g.Parent)
+		}
+	}
+	node, group = make([]int, len(m.Nodes)), make([]int, len(m.Groups))
+	for n := range node {
+		node[n] = find(n)
+	}
+	for gi := range group {
+		group[gi] = find(len(m.Nodes) + gi)
+	}
+	return node, group
 }
 
 // solve places every unit as near the start of the axis as the gaps

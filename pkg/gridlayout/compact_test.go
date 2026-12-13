@@ -12,9 +12,11 @@ import (
 
 // TestSqueezeHugsGroups: after the squeeze a frame is one blank away from
 // its content on every side, where the shared grid columns made the inner
-// frames of 6_nested_groups 14 columns too wide (DESIGN.md §3.10).
+// frames of 6_nested_groups 14 columns too wide, and a group under a
+// longer chain that shares no edge with it as wide as the chain
+// (8_align; DESIGN.md §3.10).
 func TestSqueezeHugsGroups(t *testing.T) {
-	p0, err := graph.Parse(`graph LR
+	for _, src := range []string{`graph LR
 subgraph Outer
   E --> F
   subgraph Inner1 [In 1]
@@ -24,7 +26,19 @@ subgraph Outer
     C --> D
   end
 end
-`, "cli")
+`, `graph LR
+A --> B --> C --> D --> E
+subgraph G [Group]
+  X --> Y
+end
+`} {
+		hugs(t, src)
+	}
+}
+
+func hugs(t *testing.T, src string) {
+	t.Helper()
+	p0, err := graph.Parse(src, "cli")
 	if err != nil {
 		t.Fatal(err)
 	}
