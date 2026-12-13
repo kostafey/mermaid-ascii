@@ -1,0 +1,6 @@
+edge	A	B		solid	->
+graph	flow	LR
+group	Group #0			A,B
+node	A	A
+node	B	B
+node	C	C

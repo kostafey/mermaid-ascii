@@ -1,0 +1,19 @@
+edge	Five	Eight		solid	->
+edge	Five	Seven		solid	->
+edge	Five	Seven	Test label	dotted	->
+edge	Five	Three		thick	<->
+edge	One	Four	Test\\n label	dotted	->
+edge	One	Three		thick	->
+edge	One	Two	label	solid	->
+edge	Seven	Eight		solid	--
+edge	Three	Six	Test label	dotted	<->
+graph	flow	LR
+graph	label	My sample graph
+node	Eight	Eight
+node	Five	Five
+node	Four	Four
+node	One	One
+node	Seven	Seven
+node	Six	Six
+node	Three	Three
+node	Two	Two

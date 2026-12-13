@@ -1,0 +1,18 @@
+edge	Berlin	Cottbus		solid	->
+edge	Berlin	Koeln		solid	->
+edge	Bonn	Berlin		solid	->
+edge	Frankfurt	Chemnitz		solid	->
+edge	Frankfurt	Dresden		solid	->
+edge	Frankfurt	Hannover		solid	->
+edge	Hannover	Hamburg		solid	->
+edge	Koeln	Frankfurt		solid	->
+graph	flow	LR
+node	Berlin	Berlin
+node	Bonn	Bonn
+node	Chemnitz	Chemnitz
+node	Cottbus	Cottbus
+node	Dresden	Dresden
+node	Frankfurt	Frankfurt
+node	Hamburg	Hamburg
+node	Hannover	Hannover
+node	Koeln	Koeln

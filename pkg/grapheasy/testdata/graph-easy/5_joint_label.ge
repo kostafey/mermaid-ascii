@@ -1,0 +1,10 @@
+edge	Aachen	Zittau	travel	solid	->
+edge	Buxtehude	Zittau	travel	solid	->
+edge	Cottbus	Zittau	travel	solid	->
+edge	Dachau	Zittau	travel	solid	->
+graph	flow	LR
+node	Aachen	Aachen
+node	Buxtehude	Buxtehude
+node	Cottbus	Cottbus
+node	Dachau	Dachau
+node	Zittau	Zittau

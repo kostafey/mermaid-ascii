@@ -1,0 +1,18 @@
+edge	A	A1		solid	->
+edge	A	A2		solid	->
+edge	A	A3		solid	->
+edge	A	A4		solid	->
+edge	A	A5		solid	->
+edge	A	A6		solid	->
+edge	A	A7		solid	->
+edge	A	A8		solid	->
+graph	flow	TB
+node	A	A
+node	A1	A1
+node	A2	A2
+node	A3	A3
+node	A4	A4
+node	A5	A5
+node	A6	A6
+node	A7	A7
+node	A8	A8

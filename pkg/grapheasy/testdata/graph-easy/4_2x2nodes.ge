@@ -1,0 +1,7 @@
+edge	Frankfurt	Hof		solid	->
+edge	Hamburg	Altona		solid	->
+graph	flow	LR
+node	Altona	Altona
+node	Frankfurt	Frankfurt
+node	Hamburg	Hamburg
+node	Hof	Hof

@@ -112,14 +112,15 @@ var rootCmd = &cobra.Command{
 }
 
 // chooseLayout is the layout to use: --layout when given, else the
-// environment's default, else easy. DOT is drawn only by the easy layout,
-// so a default does not apply to it; --layout classic with DOT is refused
-// by the renderer.
+// environment's default, else easy. DOT and Graph::Easy's notation are
+// drawn only by the easy layout, so a default does not apply to them;
+// --layout classic with them is refused by the renderer.
 func chooseLayout(given bool, flag, env, from, input string) string {
 	switch {
 	case given:
 		return flag
-	case from == "dot" || (from == "auto" || from == "") && render.DetectSyntax(input) == "dot":
+	case from == "dot" || from == "graph-easy" ||
+		(from == "auto" || from == "") && render.DetectSyntax(input) != "mermaid":
 		return ""
 	case env != "":
 		return env
@@ -172,8 +173,8 @@ func init() {
 	rootCmd.PersistentFlags().IntVarP(&paddingBetweenY, "paddingY", "y", paddingBetweenY, "Vertical space between nodes; the easy layout uses 3 unless given")
 	rootCmd.PersistentFlags().IntVarP(&boxBorderPadding, "borderPadding", "p", boxBorderPadding, "Padding between text and border")
 	rootCmd.PersistentFlags().StringVar(&maxWidth, "max-width", "", "Maximum graph width in terminal columns (positive number or auto)")
-	rootCmd.PersistentFlags().StringVar(&layoutName, "layout", "", "Graph layout: classic or easy (default $"+layoutEnv+", else easy; DOT is always easy)")
-	rootCmd.PersistentFlags().StringVar(&fromSyntax, "from", fromSyntax, "Input syntax: mermaid, dot or auto")
+	rootCmd.PersistentFlags().StringVar(&layoutName, "layout", "", "Graph layout: classic or easy (default $"+layoutEnv+", else easy; DOT and Graph::Easy are always easy)")
+	rootCmd.PersistentFlags().StringVar(&fromSyntax, "from", fromSyntax, "Input syntax: mermaid, dot, graph-easy or auto")
 	rootCmd.PersistentFlags().StringVar(&diagnosticsFormat, "diagnostics", diagnosticsFormat, "Diagnostics on stderr: text, one per line, or json, one object")
 	rootCmd.PersistentFlags().BoolVar(&partial, "partial", false, "Print the drawing even when an edge or label is missing from it (exit 4)")
 	rootCmd.PersistentFlags().Float64Var(&timeoutSeconds, "timeout", timeoutSeconds, "Seconds the easy layout may take, 0 for no limit")
@@ -181,5 +182,5 @@ func init() {
 
 	// Cobra also supports local flags, which will only run
 	// when this action is called directly.
-	rootCmd.Flags().StringP("file", "f", "", "Mermaid or DOT file to parse (use '-' for stdin)")
+	rootCmd.Flags().StringP("file", "f", "", "Mermaid, DOT or Graph::Easy file to parse (use '-' for stdin)")
 }

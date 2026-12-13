@@ -1,0 +1,11 @@
+edge	1	A.2		solid	->
+edge	2	ABC.2		solid	->
+graph	flow	LR
+node	1	1
+node	2	2
+node	A.0	A
+node	A.1	B
+node	A.2	C
+node	ABC.0	A
+node	ABC.1	B
+node	ABC.2	C

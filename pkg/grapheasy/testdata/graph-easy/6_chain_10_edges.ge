@@ -1,0 +1,17 @@
+edge	Bautzen	Berlin		solid	->
+edge	Bautzen	Berlin		solid	->
+edge	Berlin	Kassel		solid	->
+edge	Bonn	Berlin		solid	->
+edge	Bonn	Koblenz		solid	->
+edge	Bonn	Ulm		solid	->
+edge	Koblenz	Berlin		solid	->
+edge	Ulm	Bautzen		solid	->
+edge	Ulm	Bautzen		solid	->
+edge	Ulm	Koblenz		solid	->
+graph	flow	LR
+node	Bautzen	Bautzen
+node	Berlin	Berlin
+node	Bonn	Bonn
+node	Kassel	Kassel
+node	Koblenz	Koblenz
+node	Ulm	Ulm

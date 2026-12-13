@@ -1,0 +1,8 @@
+edge	AB.0	CD.0		solid	->
+graph	flow	LR
+node	AB.0	A
+node	AB.1	 
+node	AB.2	B
+node	CD.0	C
+node	CD.1	 
+node	CD.2	D

@@ -1,0 +1,12 @@
+edge	Aachen	Zwickau		solid	->
+edge	Berlin	Zwickau		solid	->
+edge	Cuxhaven	Zwickau		solid	->
+edge	Hannover	Aachen		solid	->
+edge	Hannover	Berlin		solid	->
+edge	Hannover	Cuxhaven		solid	->
+graph	flow	LR
+node	Aachen	Aachen
+node	Berlin	Berlin
+node	Cuxhaven	Cuxhaven
+node	Hannover	Hannover
+node	Zwickau	Zwickau

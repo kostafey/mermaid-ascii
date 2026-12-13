@@ -1,0 +1,8 @@
+edge	Berlin	Cottbus		dotted	->
+edge	Bonn	Berlin		solid	->
+edge	Bonn	Frankfurt		solid	->
+graph	flow	LR
+node	Berlin	Berlin
+node	Bonn	Bonn
+node	Cottbus	Cottbus
+node	Frankfurt	Frankfurt

@@ -1,0 +1,7 @@
+edge	Main	End		solid	->
+edge	Main	Main	Until not done	solid	->
+edge	Start	Main		solid	->
+graph	flow	LR
+node	End	End
+node	Main	Main
+node	Start	Start

@@ -1,0 +1,16 @@
+edge	A	BI.0		solid	->
+edge	A	BI.1		solid	->
+edge	BI.1	I		solid	->
+edge	I	Z		solid	->
+edge	U	A		solid	->
+edge	U	I		solid	->
+graph	flow	LR
+node	A	A
+node	BI.0	B
+node	BI.1	I
+node	CDE.0	C
+node	CDE.1	D
+node	CDE.2	E
+node	I	I
+node	U	U
+node	Z	Z

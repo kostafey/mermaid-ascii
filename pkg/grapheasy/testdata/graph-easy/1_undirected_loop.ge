@@ -1,0 +1,6 @@
+edge	A	A		solid	--
+edge	A	A		solid	--
+edge	A	A		solid	--
+edge	A	A		solid	--
+graph	flow	LR
+node	A	A

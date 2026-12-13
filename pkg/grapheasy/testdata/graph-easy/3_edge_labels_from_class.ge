@@ -1,0 +1,6 @@
+edge	A	B	Yes	solid	->
+edge	B	C	MyLabel	solid	->
+graph	flow	LR
+node	A	A
+node	B	B
+node	C	C

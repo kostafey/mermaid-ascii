@@ -1,0 +1,5 @@
+edge	Bonn	Berlin		solid	->
+graph	flow	LR
+group	Test\\n group	Test\\n group		Berlin,Bonn
+node	Berlin	Berlin
+node	Bonn	Bonn

@@ -1,0 +1,4 @@
+edge	My\\n long\\n node\\n name	B	A\\n long\\n label	solid	->
+graph	flow	LR
+node	B	B
+node	My\\n long\\n node\\n name	My\\n long\\n node\\n name

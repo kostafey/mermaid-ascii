@@ -1,0 +1,16 @@
+edge	A	B		solid	->
+edge	B	C		solid	->
+edge	C	D		solid	->
+edge	D	E		solid	->
+edge	E	F		solid	->
+edge	F	G		solid	->
+edge	G	H		solid	->
+graph	flow	LR
+node	A	A
+node	B	B
+node	C	C
+node	D	D
+node	E	E
+node	F	F
+node	G	G
+node	H	H

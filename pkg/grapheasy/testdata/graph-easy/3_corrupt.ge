@@ -1,0 +1,6 @@
+edge	A	B		solid	->
+edge	B	C		solid	->
+graph	flow	LR
+node	A	AB
+node	B	ABCB
+node	C	AB

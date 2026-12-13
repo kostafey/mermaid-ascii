@@ -1,0 +1,8 @@
+edge	A	B		solid	->
+edge	C	D		solid	->
+graph	flow	LR
+group	Cross:	Cross:		A,B,C,D
+node	A	A
+node	B	B
+node	C	C
+node	D	D

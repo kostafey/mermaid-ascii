@@ -1,0 +1,6 @@
+edge	Hamm	Hamm		solid	<->
+edge	Hamm	Hamm		solid	<->
+edge	Hamm	Hamm		solid	<->
+edge	Hamm	Hamm		solid	<->
+graph	flow	LR
+node	Hamm	Hamm

@@ -1,0 +1,10 @@
+edge	Client	Proxy		solid	<->
+edge	Client1	Proxy		solid	<->
+edge	Client2	Proxy		solid	<->
+edge	Client3	Proxy		solid	<->
+graph	flow	BT
+node	Client	Client
+node	Client1	Client1
+node	Client2	Client2
+node	Client3	Client3
+node	Proxy	Proxy

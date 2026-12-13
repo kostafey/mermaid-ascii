@@ -1,0 +1,8 @@
+edge	u	pv.0		solid	->
+edge	u	pv.1		solid	->
+edge	u	pv.2		solid	->
+graph	flow	LR
+node	pv.0	a
+node	pv.1	b
+node	pv.2	c
+node	u	u

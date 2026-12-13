@@ -1,0 +1,8 @@
+edge	Berlin	Koeln		solid	->
+edge	Bonn	Berlin		solid	->
+edge	Essen	Berlin		solid	->
+graph	flow	LR
+node	Berlin	Berlin
+node	Bonn	Bonn
+node	Essen	Essen
+node	Koeln	Koeln

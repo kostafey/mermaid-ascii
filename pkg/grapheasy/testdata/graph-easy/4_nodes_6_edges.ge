@@ -1,0 +1,11 @@
+edge	Default Page	Main Page		solid	->
+edge	Default Page	Main Page		solid	->
+edge	Default Page	Sign Up		solid	->
+edge	Default Page	Test Search		solid	->
+edge	Sign Up	Main Page		solid	->
+edge	Test Search	Sign Up		solid	->
+graph	flow	LR
+node	Default Page	Default Page
+node	Main Page	Main Page
+node	Sign Up	Sign Up
+node	Test Search	Test Search

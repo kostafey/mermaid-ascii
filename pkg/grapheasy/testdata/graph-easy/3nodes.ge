@@ -1,0 +1,6 @@
+edge	One	Two		thick	->
+edge	Two	Three		dotted	->
+graph	flow	LR
+node	One	One
+node	Three	Three
+node	Two	Two

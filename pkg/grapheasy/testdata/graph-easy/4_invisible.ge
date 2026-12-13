@@ -1,0 +1,9 @@
+edge	Bischofswerda	You don't see me!		solid	->
+edge	Borna	Bremen		solid	->
+edge	You don't see me!	Bischofswerda		solid	->
+edge	You don't see me!	Borna		solid	->
+graph	flow	LR
+node	Bischofswerda	Bischofswerda
+node	Borna	Borna
+node	Bremen	Bremen
+node	You don't see me!	You don't see me!

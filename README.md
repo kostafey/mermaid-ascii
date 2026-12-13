@@ -6,8 +6,8 @@ Render mermaid diagrams in your terminal:
 
 This is a fork of [mermaid-ascii](https://github.com/AlexanderGrooff/mermaid-ascii)
 that adds a second layout for graphs, `easy`, translated from Perl's
-[Graph::Easy](https://metacpan.org/dist/Graph-Easy) 0.76, and DOT as a
-second input syntax. `easy` is the default; upstream's layout is
+[Graph::Easy](https://metacpan.org/dist/Graph-Easy) 0.76, and DOT and
+Graph::Easy's own notation as input syntaxes. `easy` is the default; upstream's layout is
 `--layout classic` (or `MERMAID_ASCII_LAYOUT=classic`), and sequence and
 ER diagrams are drawn as upstream draws them. The examples after this
 section are upstream's, drawn by `classic`.
@@ -27,6 +27,11 @@ What `easy` does differently from `classic`:
 - It reads DOT (`--from auto` tells the two apart): `digraph`/`graph`,
   chains, `{a b}` operands, clusters, labels, edge styles, heads,
   `rankdir`; colours and the like are ignored with a note.
+- It reads Graph::Easy's own notation, `[ A ] -- label --> [ B ]`, as
+  Graph::Easy reads it: chains, lists, every edge style, groups, attributes
+  and class selectors. Nodes of several cells (`[ A | B ]`) and edges to
+  groups are refused with a fix; placement by hand (`origin`, `offset`)
+  and edge sides (`start`, `end`) are ignored with a note.
 - It keeps placement hints, from DOT or from Mermaid comments.
 - `--max-width` holds where it can: smaller spacing, wrapped node labels,
   then top to bottom instead of left to right.
@@ -56,6 +61,24 @@ $ mermaid-ascii -f deps.dot
 ┌───┐     ┌───┐
 │ c │     │ d │
 └───┘     └───┘
+$ cat trip.txt
+[ Bonn ] -- train --> [ Berlin ]
+( Ostsee [ Kiel ] [ Rostock ] )
+[ Berlin ] ..> [ Rostock ], [ Kiel ]
+$ mermaid-ascii -f trip.txt
+┌──────┐ train ┌────────┐     ┌─ Ostsee ─────┐
+│ Bonn ├──────►│ Berlin ├┄┐   │              │
+└──────┘       └───┬────┘ ┆   │  ┌─────────┐ │
+                   ┆      └┄┄┄┄┄►│  Kiel   │ │
+                   ┆          │  └─────────┘ │
+                   ┆          │              │
+                   ┆          │              │
+                   ┆          │              │
+                   ┆          │  ┌─────────┐ │
+                   └┄┄┄┄┄┄┄┄┄┄┄┄►│ Rostock │ │
+                              │  └─────────┘ │
+                              │              │
+                              └──────────────┘
 ```
 
 ### Placement hints
@@ -91,7 +114,7 @@ $ printf 'graph LR\n  A --> A\n  A -->|x| A\n  A -->|y| A\n  A -->|z| A\n' | mer
 | 0 | drawn (warnings allowed) |
 | 1 | the source cannot be read |
 | 2 | internal error, or `--verify` found the drawing wrong |
-| 3 | rejected before layout (DOT with `--layout classic`, an empty graph) |
+| 3 | rejected before layout (DOT or Graph::Easy with `--layout classic`, an empty graph) |
 | 4 | an edge, a label or time is missing; the drawing only with `--partial` |
 
 `--timeout S` (default 10) stops a layout that takes too long (exit 4);
@@ -102,7 +125,8 @@ $ printf 'graph LR\n  A --> A\n  A -->|x| A\n  A -->|y| A\n  A -->|z| A\n' | mer
 ### More
 
 - [docs/gridlayout/DESIGN.md](docs/gridlayout/DESIGN.md): how the layout
-  works and what was decided, with the DOT subset (§9).
+  works and what was decided, with the DOT subset (§9) and Graph::Easy's
+  notation (§9.4).
 - [docs/gridlayout/ALGORITHM.md](docs/gridlayout/ALGORITHM.md): Graph::Easy's
   layout as read from its source, with the defects found in it.
 - [docs/gridlayout/comparison.md](docs/gridlayout/comparison.md): every
@@ -601,10 +625,10 @@ Flags:
   -p, --borderPadding int    Padding between text and border (default 1)
   -c, --coords               Show coordinates
       --diagnostics string   Diagnostics on stderr: text, one per line, or json, one object (default "text")
-  -f, --file string          Mermaid or DOT file to parse (use '-' for stdin)
-      --from string          Input syntax: mermaid, dot or auto (default "auto")
+  -f, --file string          Mermaid, DOT or Graph::Easy file to parse (use '-' for stdin)
+      --from string          Input syntax: mermaid, dot, graph-easy or auto (default "auto")
   -h, --help                 help for mermaid-ascii
-      --layout string        Graph layout: classic or easy (default $MERMAID_ASCII_LAYOUT, else easy; DOT is always easy)
+      --layout string        Graph layout: classic or easy (default $MERMAID_ASCII_LAYOUT, else easy; DOT and Graph::Easy are always easy)
       --max-width string     Maximum graph width in terminal columns (positive number or auto)
   -x, --paddingX int         Horizontal space between nodes (default 5)
   -y, --paddingY int         Vertical space between nodes; the easy layout uses 3 unless given (default 5)

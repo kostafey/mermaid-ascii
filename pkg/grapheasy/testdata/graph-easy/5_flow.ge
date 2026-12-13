@@ -1,0 +1,10 @@
+edge	Bonn	Berlin		solid	->
+edge	Bonn	Cottbus		solid	->
+edge	Cottbus	Moselkern		solid	->
+edge	Moselkern	Ulm		solid	->
+graph	flow	LR
+node	Berlin	Berlin
+node	Bonn	Bonn
+node	Cottbus	Cottbus
+node	Moselkern	Moselkern
+node	Ulm	Ulm

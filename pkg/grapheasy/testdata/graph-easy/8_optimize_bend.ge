@@ -1,0 +1,17 @@
+edge	execute	compare		solid	->
+edge	execute	make_string		solid	->
+edge	init	make_string		solid	->
+edge	main	cleanup	Testlabel	solid	->
+edge	main	init		dotted	->
+edge	main	parse		solid	->
+edge	main	printf	100 times	dotted	->
+edge	parse	execute		solid	->
+graph	flow	LR
+node	cleanup	cleanup
+node	compare	compare
+node	execute	execute
+node	init	init
+node	main	main
+node	make_string	make a\\n string
+node	parse	parse
+node	printf	printf

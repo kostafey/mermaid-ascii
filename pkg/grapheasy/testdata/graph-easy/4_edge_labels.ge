@@ -1,0 +1,9 @@
+edge	Berlin	Potsdam	bus	dotted	->
+edge	Berlin	Ulm	bike	dotted	->
+edge	Bonn	Berlin	train	thick	->
+edge	Bonn	Potsdam	car	solid	->
+graph	flow	LR
+node	Berlin	Berlin
+node	Bonn	Bonn
+node	Potsdam	Potsdam
+node	Ulm	Ulm

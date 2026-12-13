@@ -1,0 +1,16 @@
+edge	B	Left\\n align\\n no border		solid	->
+edge	Center\\n aligned text	Rightmost	aligned\\n left	solid	->
+edge	Left\\n align\\n no border	center\\n align\\n no border		solid	->
+edge	Right\\nAligned	Left\\naligned	label\\n text	solid	->
+edge	center\\n align\\n no border	A		solid	->
+graph	flow	LR
+graph	label	My Graph
+group	Nodes:	Nodes:		Left\\naligned,Right\\nAligned
+node	A	A
+node	B	B
+node	Center\\n aligned text	Center\\n aligned text
+node	Left\\n align\\n no border	Left\\n align\\n no border
+node	Left\\naligned	Left\\naligned
+node	Right\\nAligned	Right\\nAligned
+node	Rightmost	Rightmost
+node	center\\n align\\n no border	center\\n align\\n no border

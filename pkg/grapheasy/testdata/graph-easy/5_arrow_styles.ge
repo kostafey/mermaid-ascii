@@ -1,0 +1,12 @@
+edge	Hagnau	Oberuhlingen		solid	--
+edge	Hagnau	Uhlingen		solid	--
+edge	Mainau	Unteruhlingen		solid	--
+edge	Mainau	Unteruhlingen		solid	--
+edge	Oberuhlingen	Unteruhlingen		solid	<->
+edge	Uhlingen	Oberuhlingen		solid	<->
+graph	flow	LR
+node	Hagnau	Hagnau
+node	Mainau	Mainau
+node	Oberuhlingen	Oberuhlingen
+node	Uhlingen	Uhlingen
+node	Unteruhlingen	Unteruhlingen

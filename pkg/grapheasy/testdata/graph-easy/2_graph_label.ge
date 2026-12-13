@@ -1,0 +1,5 @@
+edge	Regensburg	Passau		solid	->
+graph	flow	LR
+graph	label	My Graph
+node	Passau	Passau
+node	Regensburg	Regensburg

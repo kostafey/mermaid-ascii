@@ -17,7 +17,7 @@ func TestConfigLayoutValidation(t *testing.T) {
 		t.Error("layout \"dagre\" accepted")
 	}
 	config.Layout = ""
-	for _, from := range []string{"", "auto", "mermaid", "dot"} {
+	for _, from := range []string{"", "auto", "mermaid", "dot", "graph-easy"} {
 		config.From = from
 		if err := config.Validate(); err != nil {
 			t.Errorf("syntax %q rejected: %v", from, err)

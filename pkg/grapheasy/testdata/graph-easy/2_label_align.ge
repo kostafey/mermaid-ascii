@@ -1,0 +1,4 @@
+edge	Long Node Label\\l left\\r right\\c center	B	A\\r long\\n edge label	solid	->
+graph	flow	LR
+node	B	B
+node	Long Node Label\\l left\\r right\\c center	Long Node Label\\l left\\r right\\c center

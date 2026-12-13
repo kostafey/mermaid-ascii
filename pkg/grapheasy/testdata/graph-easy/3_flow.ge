@@ -1,0 +1,6 @@
+edge	Bielefeld	Wolfsburg		solid	->
+edge	Enschede	Bielefeld		solid	->
+graph	flow	TB
+node	Bielefeld	Bielefeld
+node	Enschede	Enschede
+node	Wolfsburg	Wolfsburg

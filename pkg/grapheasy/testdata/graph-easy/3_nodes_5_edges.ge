@@ -1,0 +1,9 @@
+edge	Default Page	Main Page		dotted	->
+edge	Default Page	Main Page		dotted	->
+edge	Default Page	Main Page		thick	->
+edge	Default Page	Sign Up		solid	->
+edge	Sign Up	Main Page		solid	->
+graph	flow	LR
+node	Default Page	Default Page
+node	Main Page	Main Page
+node	Sign Up	Sign Up

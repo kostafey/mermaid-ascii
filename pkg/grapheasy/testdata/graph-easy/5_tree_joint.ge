@@ -1,0 +1,10 @@
+edge	A	A1		solid	->
+edge	A	A2		solid	->
+edge	A	A3		solid	->
+edge	A	A4		solid	->
+graph	flow	LR
+node	A	A
+node	A1	A1
+node	A2	A2
+node	A3	A3
+node	A4	A4

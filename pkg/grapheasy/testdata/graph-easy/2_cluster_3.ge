@@ -1,0 +1,6 @@
+edge	Hamburg	Altona		solid	->
+edge	Hamburg	Altona		solid	->
+edge	Hamburg	Altona		solid	->
+graph	flow	LR
+node	Altona	Altona
+node	Hamburg	Hamburg

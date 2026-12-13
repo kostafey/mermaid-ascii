@@ -1,0 +1,7 @@
+edge	A	B	S P A C E	solid	->
+edge	A B C	X Z Y	A B C D	solid	->
+graph	flow	LR
+node	A	S P A C E
+node	A B C	A B C
+node	B	S P A C Y
+node	X Z Y	X Z Y

@@ -1,0 +1,7 @@
+edge	Adenau	Monschau		solid	->
+edge	Monschau	Monschau		solid	->
+edge	Nideggen	Monschau		solid	->
+graph	flow	LR
+node	Adenau	Adenau
+node	Monschau	Monschau
+node	Nideggen	Nideggen

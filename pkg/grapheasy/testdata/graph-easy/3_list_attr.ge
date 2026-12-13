@@ -1,0 +1,6 @@
+edge	Berlin	Frankfurt	test	solid	->
+edge	Bonn	Frankfurt	test	solid	->
+graph	flow	LR
+node	Berlin	Berlin
+node	Bonn	Bonn
+node	Frankfurt	Frankfurt

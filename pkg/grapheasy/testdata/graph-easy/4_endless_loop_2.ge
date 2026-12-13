@@ -1,0 +1,6 @@
+edge	1	2		solid	->
+graph	flow	LR
+node	1	1
+node	2	2
+node	3	3
+node	4	4

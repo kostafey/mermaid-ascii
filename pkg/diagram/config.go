@@ -42,8 +42,9 @@ type Config struct {
 	// "easy".
 	Layout string
 
-	// From names the syntax of the input: "mermaid", "dot", or "auto" (or
-	// "" for it): decided by the first line that is not blank or a comment.
+	// From names the syntax of the input: "mermaid", "dot", "graph-easy"
+	// (Graph::Easy's own notation), or "auto" (or "" for it): decided by
+	// the first line that is not blank or a comment.
 	From string
 
 	// Timeout stops the easy layout; zero for none.
@@ -191,8 +192,8 @@ func (c *Config) Validate() error {
 	if c.Layout != "" && c.Layout != "classic" && c.Layout != "easy" {
 		return &ConfigError{Field: "Layout", Value: c.Layout, Message: "must be \"classic\" or \"easy\""}
 	}
-	if c.From != "" && c.From != "auto" && c.From != "mermaid" && c.From != "dot" {
-		return &ConfigError{Field: "From", Value: c.From, Message: "must be \"auto\", \"mermaid\" or \"dot\""}
+	if c.From != "" && c.From != "auto" && c.From != "mermaid" && c.From != "dot" && c.From != "graph-easy" {
+		return &ConfigError{Field: "From", Value: c.From, Message: "must be \"auto\", \"mermaid\", \"dot\" or \"graph-easy\""}
 	}
 	if c.Timeout < 0 {
 		return &ConfigError{Field: "Timeout", Value: c.Timeout, Message: "must be positive or zero for none"}

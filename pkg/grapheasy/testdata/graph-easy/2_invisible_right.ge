@@ -1,0 +1,4 @@
+edge	Bonn	#1		solid	->
+graph	flow	LR
+node	#1	 
+node	Bonn	Bonn

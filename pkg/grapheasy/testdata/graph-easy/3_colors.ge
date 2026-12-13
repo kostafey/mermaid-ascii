@@ -1,0 +1,6 @@
+edge	Preserve	The		solid	->
+edge	The	Colors		solid	->
+graph	flow	LR
+node	Colors	Colors
+node	Preserve	Preserve
+node	The	The

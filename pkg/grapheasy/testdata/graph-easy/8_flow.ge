@@ -1,0 +1,16 @@
+edge	East	South		solid	->
+edge	South	West		solid	->
+edge	South Too	right (west)		solid	->
+edge	West	South Too		solid	->
+edge	east (default)	final		solid	->
+edge	left (south)	east (default)		solid	->
+edge	right (west)	left (south)		solid	->
+graph	flow	LR
+node	East	East
+node	South	South
+node	South Too	South Too
+node	West	West
+node	east (default)	east (default)
+node	final	final
+node	left (south)	left (south)
+node	right (west)	right (west)

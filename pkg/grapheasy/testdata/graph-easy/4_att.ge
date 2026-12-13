@@ -1,0 +1,7 @@
+edge	1	2		solid	->
+edge	3	4		solid	->
+graph	flow	LR
+node	1	$a = "9";\\nmy $b = 1;
+node	2	2
+node	3	$a = ";%
+node	4	4

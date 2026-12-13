@@ -4,10 +4,10 @@ Written by `scripts/compare-graph-easy.sh`; do not edit. Every graph of the
 corpora (DESIGN.md §12) drawn by Graph::Easy 0.76 (`as_boxart`,
 `PERL_HASH_SEED=0`) and by `mermaid-ascii --layout easy`, both in Unicode.
 
-- **t/in**: Graph::Easy reads its own `t/in/NAME.txt`, the easy layout the
-  Mermaid that `scripts/graph-easy-to-mermaid.pl` made of it, which drops
-  what Mermaid cannot say (shapes, colours, ports, per-edge flow) and so
-  may differ from what Graph::Easy draws.
+- **t/in**: both read the same file in Graph::Easy's own notation. The
+  easy layout ignores what places nodes by hand (`origin`, `offset`), the
+  sides edges leave from (`start`, `end`), a flow per edge, shapes and
+  colours, and rejects nodes of several cells (`[ A | B ]`).
 - **t/in/dot**, **skill**: both read the same DOT file.
 - **cases**: Graph::Easy reads the DOT twin, the easy layout the Mermaid
   file, at the width it asks for (`wide-lr`: 80 columns).
@@ -19,12 +19,12 @@ without a word, the easy layout reports each one (exit 4).
 
 ## Totals
 
-Over the 174 graphs both draw (656 edges):
+Over the 174 graphs both draw (651 edges):
 
 | | Graph::Easy | easy |
 |---|---|---|
-| area, characters | 85100 | 73597 (86%) |
-| bends | 292 | 315 |
+| area, characters | 85100 | 74378 (87%) |
+| bends | 292 | 316 |
 | crossings | 16 | 8 |
 | lost edges | 2 | 3 |
 
@@ -32,6 +32,27 @@ Not drawn by one of them:
 
 | graph | Graph::Easy | easy |
 |---|---|---|
+| [t/in 0_empty_group](#tin-0_empty_group) | drawn | error: rejected: the graph has no nodes |
+| [t/in 0_empty_groups](#tin-0_empty_groups) | drawn | error: syntax: line 1: an edge to a group is not supported: draw it to a node in the group (fixes: edge-to-node) |
+| [t/in 25_autosplit_empty](#tin-25_autosplit_empty) | drawn | error: syntax: line 1: nodes of several cells, [ \| C \| ], are not supported: write separate nodes, or \\| for a \| in the name (fixes: escape-pipe:\| C \|) |
+| [t/in 2_autosplit_empty](#tin-2_autosplit_empty) | drawn | error: syntax: line 1: nodes of several cells, [ Siegen \| Siegburg ], are not supported: write separate nodes, or \\| for a \| in the name (fixes: escape-pipe:Siegen \| Siegburg) |
+| [t/in 2_autosplit_escaped](#tin-2_autosplit_escaped) | drawn | error: syntax: line 2: nodes of several cells, [ A \\| B \| C ], are not supported: write separate nodes, or \\| for a \| in the name (fixes: escape-pipe:A \\| B \| C) |
+| [t/in 2_split_bug](#tin-2_split_bug) | drawn | error: syntax: line 1: nodes of several cells, [ Some [] \|\| Autosplit ], are not supported: write separate nodes, or \\| for a \| in the name (fixes: escape-pipe:Some [] \|\| Autosplit) |
+| [t/in 3_autosplit_hang](#tin-3_autosplit_hang) | drawn | error: syntax: line 3: nodes of several cells, [ 2\|3 ], are not supported: write separate nodes, or \\| for a \| in the name (fixes: escape-pipe:2\|3) |
+| [t/in 3_cluster](#tin-3_cluster) | drawn | error: syntax: line 2: nodes of several cells, [ Husum \| Schleswig \| Flensburg ], are not supported: write separate nodes, or \\| for a \| in the name (fixes: escape-pipe:Husum \| Schleswig \| Flensburg) |
+| [t/in 3_split_attribute](#tin-3_split_attribute) | drawn | error: syntax: line 3: nodes of several cells, [ Some \|\| Autosplit \|\| Node ], are not supported: write separate nodes, or \\| for a \| in the name (fixes: escape-pipe:Some \|\| Autosplit \|\| Node) |
+| [t/in 4_autosplit_class](#tin-4_autosplit_class) | drawn | error: syntax: line 6: nodes of several cells, [ A\|B ], are not supported: write separate nodes, or \\| for a \| in the name (fixes: escape-pipe:A\|B) |
+| [t/in 4_autosplit_empty](#tin-4_autosplit_empty) | drawn | error: syntax: line 4: nodes of several cells, [ 2\| \|3 ], are not supported: write separate nodes, or \\| for a \| in the name (fixes: escape-pipe:2\| \|3) |
+| [t/in 4_autosplit_offset](#tin-4_autosplit_offset) | drawn | error: syntax: line 2: nodes of several cells, [ 2\|3 ], are not supported: write separate nodes, or \\| for a \| in the name (fixes: escape-pipe:2\|3) |
+| [t/in 4_autosplit_shape](#tin-4_autosplit_shape) | drawn | error: syntax: line 1: nodes of several cells, [ A\|B ], are not supported: write separate nodes, or \\| for a \| in the name (fixes: escape-pipe:A\|B) |
+| [t/in 4_bug_basename](#tin-4_bug_basename) | drawn | error: syntax: line 1: nodes of several cells, [ a \| b \| c ], are not supported: write separate nodes, or \\| for a \| in the name (fixes: escape-pipe:a \| b \| c) |
+| [t/in 4_endless_loop](#tin-4_endless_loop) | drawn | error: syntax: line 4: nodes of several cells, [ 3\|4 ], are not supported: write separate nodes, or \\| for a \| in the name (fixes: escape-pipe:3\|4) |
+| [t/in 6_autosplit_class](#tin-6_autosplit_class) | drawn | error: syntax: line 7: nodes of several cells, [ A\|B\|C ], are not supported: write separate nodes, or \\| for a \| in the name (fixes: escape-pipe:A\|B\|C) |
+| [t/in 6_empty_row](#tin-6_empty_row) | drawn | error: syntax: line 1: nodes of several cells, [ A\|\| \|\|B ], are not supported: write separate nodes, or \\| for a \| in the name (fixes: escape-pipe:A\|\| \|\|B) |
+| [t/in 7_cluster](#tin-7_cluster) | drawn | error: syntax: line 2: nodes of several cells, [ A \| BCD \| E \| F \|\| G \| \| H ], are not supported: write separate nodes, or \\| for a \| in the name (fixes: escape-pipe:A \| BCD \| E \| F \|\| G \| \| H) |
+| [t/in 8_basename](#tin-8_basename) | drawn | error: syntax: line 1: nodes of several cells, [ A\|B\|C ], are not supported: write separate nodes, or \\| for a \| in the name (fixes: escape-pipe:A\|B\|C) |
+| [t/in 8_endless_loop](#tin-8_endless_loop) | drawn | error: syntax: line 6: nodes of several cells, [ 3\|4 ], are not supported: write separate nodes, or \\| for a \| in the name (fixes: escape-pipe:3\|4) |
+| [t/in 9_cross](#tin-9_cross) | drawn | error: syntax: line 3: nodes of several cells, [ B\|I ], are not supported: write separate nodes, or \\| for a \| in the name (fixes: escape-pipe:B\|I) |
 | [t/in/dot 0_empty](#tindot-0_empty) | drawn | error: rejected: the graph has no nodes |
 | [t/in/dot 16_split](#tindot-16_split) | drawn | error: syntax: line 8: ports are not supported: write 0 instead of 0:f1 (fixes: drop-port:0) |
 | [t/in/dot 2_square_bracket_in_attr](#tindot-2_square_bracket_in_attr) | drawn | error: syntax: line 2: HTML labels (label=<...>) are not supported: write a quoted label, with \n for a line break (fixes: plain-label) |
@@ -42,7 +63,7 @@ Not drawn by one of them:
 | [t/in/dot 4_html_like](#tindot-4_html_like) | drawn | error: syntax: line 5: HTML labels (label=<...>) are not supported: write a quoted label, with \n for a line break (fixes: plain-label) |
 | [t/in/dot 4_record](#tindot-4_record) | drawn | error: syntax: line 6: ports are not supported: write node1 instead of node1:a1 (fixes: drop-port:node1) |
 | [t/in/dot 5_scopes_uni](#tindot-5_scopes_uni) | drawn | error: syntax: line 2: -- in a digraph: write -> or make it a graph (fixes: use-edge-op:->, use-graph) |
-| [t/in/dot 6_group_align](#tindot-6_group_align) | Graph::Easy fails: ' ( Left:  [ A ]  -> [ B ]) { align: left; } ( Right: [ C ] -> [ D ]) { align: right; } ( Center: [ E ] -> [ F ]) { align: center; }' not recognized by Graph::Easy::Parser::Graphviz at scripts/graph-easy-boxart.pl line 34. | error: syntax: unsupported graph type '( Left:  [ A ]  -> [ B ]) { align: left; }'. Supported types: 'graph' or 'flowchart' with an optional direction (TD, TB, BT, LR, RL) |
+| [t/in/dot 6_group_align](#tindot-6_group_align) | Graph::Easy fails: ' ( Left:  [ A ]  -> [ B ]) { align: left; } ( Right: [ C ] -> [ D ]) { align: right; } ( Center: [ E ] -> [ F ]) { align: center; }' not recognized by Graph::Easy::Parser::Graphviz at scripts/graph-easy-boxart.pl line 34. | error: syntax: line 1: unexpected character '(' |
 | [t/in/dot 7_record](#tindot-7_record) | drawn | error: syntax: line 6: record fields (\| { } < >) are not supported in node a: write the fields as label lines with \n, or as separate nodes (fixes: plain-label:a) |
 | [t/in/dot 9_tree](#tindot-9_tree) | drawn | error: syntax: line 6: ports are not supported: write node0 instead of node0:f0 (fixes: drop-port:node0) |
 
@@ -56,10 +77,9 @@ Graph::Easy's, or has more crossings.
 | [t/in 10_repair](#tin-10_repair) | 61×51 | 74×42 | crossings 1 > 0 |
 | [t/in 1_empty_group](#tin-1_empty_group) | 11×3 | 13×6 | 236% of the area |
 | [t/in 2_group_no_border](#tin-2_group_no_border) | 23×6 | 27×7 | 136% of the area |
-| [t/in 2_invisible_right](#tin-2_invisible_right) | 12×3 | 18×3 | 150% of the area |
+| [t/in 2_invisible_right](#tin-2_invisible_right) | 12×3 | 17×3 | 141% of the area |
 | [t/in 3_edge_start](#tin-3_edge_start) | 15×6 | 15×9 | 150% of the area |
 | [t/in 3_empty_group](#tin-3_empty_group) | 15×7 | 22×10 | 209% of the area |
-| [t/in 3_invisible_both](#tin-3_invisible_both) | 20×3 | 28×3 | 140% of the area |
 | [t/in 3_list_attr](#tin-3_list_attr) | 49×3 | 29×9 | 177% of the area |
 | [t/in 3_lists](#tin-3_lists) | 35×3 | 23×9 | 197% of the area |
 | [t/in 4_endless_loop_2](#tin-4_endless_loop_2) | 15×6 | 15×9 | 150% of the area |
@@ -76,13 +96,15 @@ Graph::Easy's, or has more crossings.
 | [cases wide-lr](#cases-wide-lr) | 165×3 | 22×33 | 146% of the area |
 | [skill cluster](#skill-cluster) | 15×26 | 27×26 | 180% of the area |
 
-22 of 174 graphs.
+21 of 174 graphs.
 
 ## All graphs
 
 | graph | size | bends | crossings | lost | size | bends | crossings | lost |
 |---|---|---|---|---|---|---|---|---|
 | | **Graph::Easy** | | | | **easy** | | | |
+| [t/in 0_empty_group](#tin-0_empty_group) | 0×1 | 0 | 0 | 0 | — | — | — | — |
+| [t/in 0_empty_groups](#tin-0_empty_groups) | 0×1 | 0 | 0 | 2 | — | — | — | — |
 | [t/in 10_repair](#tin-10_repair) | 61×51 | 10 | 0 | 0 | 74×42 | 20 | 1 | 0 |
 | [t/in 10borders](#tin-10borders) | 31×15 | 0 | 0 | 0 | 31×15 | 0 | 0 | 0 |
 | [t/in 18_multiples](#tin-18_multiples) | 74×36 | 9 | 0 | 0 | 74×35 | 9 | 0 | 0 |
@@ -93,7 +115,10 @@ Graph::Easy's, or has more crossings.
 | [t/in 1_selfloop_label](#tin-1_selfloop_label) | 25×6 | 2 | 0 | 0 | 21×6 | 2 | 0 | 0 |
 | [t/in 1_undirected_loop](#tin-1_undirected_loop) | 20×10 | 8 | 0 | 0 | 9×9 | 8 | 0 | 0 |
 | [t/in 1node](#tin-1node) | 7×3 | 0 | 0 | 0 | 7×3 | 0 | 0 | 0 |
+| [t/in 25_autosplit_empty](#tin-25_autosplit_empty) | 39×18 | 0 | 0 | 0 | — | — | — | — |
 | [t/in 2_autolabel](#tin-2_autolabel) | 76×3 | 0 | 0 | 0 | 67×3 | 0 | 0 | 0 |
+| [t/in 2_autosplit_empty](#tin-2_autosplit_empty) | 21×3 | 0 | 0 | 0 | — | — | — | — |
+| [t/in 2_autosplit_escaped](#tin-2_autosplit_escaped) | 13×3 | 0 | 0 | 0 | — | — | — | — |
 | [t/in 2_bidi_astar](#tin-2_bidi_astar) | 38×3 | 0 | 0 | 0 | 31×3 | 0 | 0 | 0 |
 | [t/in 2_bidi_endpoint](#tin-2_bidi_endpoint) | 38×3 | 0 | 0 | 0 | 31×3 | 0 | 0 | 0 |
 | [t/in 2_class](#tin-2_class) | 15×3 | 0 | 0 | 0 | 15×3 | 0 | 0 | 0 |
@@ -101,29 +126,32 @@ Graph::Easy's, or has more crossings.
 | [t/in 2_cluster](#tin-2_cluster) | 26×3 | 0 | 0 | 0 | 26×3 | 0 | 0 | 0 |
 | [t/in 2_cluster_2](#tin-2_cluster_2) | 26×6 | 0 | 0 | 0 | 26×5 | 2 | 0 | 0 |
 | [t/in 2_cluster_3](#tin-2_cluster_3) | 26×9 | 2 | 0 | 0 | 26×7 | 4 | 0 | 0 |
-| [t/in 2_dot](#tin-2_dot) | 31×6 | 0 | 0 | 0 | 31×3 | 0 | 0 | 0 |
-| [t/in 2_dot_dot_dash](#tin-2_dot_dot_dash) | 29×6 | 0 | 0 | 0 | 29×6 | 0 | 0 | 0 |
+| [t/in 2_dot](#tin-2_dot) | 31×6 | 0 | 0 | 0 | 31×5 | 0 | 0 | 0 |
+| [t/in 2_dot_dot_dash](#tin-2_dot_dot_dash) | 29×6 | 0 | 0 | 0 | 28×6 | 0 | 0 | 0 |
 | [t/in 2_edges](#tin-2_edges) | 19×6 | 2 | 0 | 0 | 19×5 | 2 | 0 | 0 |
 | [t/in 2_flow](#tin-2_flow) | 22×6 | 2 | 0 | 0 | 22×3 | 0 | 0 | 0 |
-| [t/in 2_graph_label](#tin-2_graph_label) | 29×6 | 0 | 0 | 0 | 29×3 | 0 | 0 | 0 |
+| [t/in 2_graph_label](#tin-2_graph_label) | 29×6 | 0 | 0 | 0 | 29×5 | 0 | 0 | 0 |
 | [t/in 2_group](#tin-2_group) | 27×9 | 0 | 0 | 0 | 27×7 | 0 | 0 | 0 |
 | [t/in 2_group_labelpos](#tin-2_group_labelpos) | 37×8 | 0 | 0 | 0 | 37×7 | 0 | 0 | 0 |
 | [t/in 2_group_multicell](#tin-2_group_multicell) | 42×10 | 0 | 0 | 0 | 40×8 | 0 | 0 | 0 |
 | [t/in 2_group_no_border](#tin-2_group_no_border) | 23×6 | 0 | 0 | 0 | 27×7 | 0 | 0 | 0 |
-| [t/in 2_invisible_left](#tin-2_invisible_left) | 18×3 | 0 | 0 | 0 | 20×3 | 0 | 0 | 0 |
-| [t/in 2_invisible_right](#tin-2_invisible_right) | 12×3 | 0 | 0 | 0 | 18×3 | 0 | 0 | 0 |
+| [t/in 2_invisible_left](#tin-2_invisible_left) | 18×3 | 0 | 0 | 0 | 19×3 | 0 | 0 | 0 |
+| [t/in 2_invisible_right](#tin-2_invisible_right) | 12×3 | 0 | 0 | 0 | 17×3 | 0 | 0 | 0 |
 | [t/in 2_label](#tin-2_label) | 15×3 | 0 | 0 | 0 | 15×3 | 0 | 0 | 0 |
-| [t/in 2_label_align](#tin-2_label_align) | 39×6 | 0 | 0 | 0 | 37×7 | 0 | 0 | 0 |
+| [t/in 2_label_align](#tin-2_label_align) | 39×6 | 0 | 0 | 0 | 36×7 | 0 | 0 | 0 |
 | [t/in 2_list_attr](#tin-2_list_attr) | 10×6 | 0 | 0 | 0 | 10×6 | 0 | 0 | 0 |
-| [t/in 2_long_labels](#tin-2_long_labels) | 23×6 | 0 | 0 | 0 | 22×7 | 0 | 0 | 0 |
+| [t/in 2_long_labels](#tin-2_long_labels) | 23×6 | 0 | 0 | 0 | 20×7 | 0 | 0 | 0 |
 | [t/in 2_newlines](#tin-2_newlines) | 25×4 | 0 | 0 | 0 | 25×4 | 0 | 0 | 0 |
 | [t/in 2_selfloop](#tin-2_selfloop) | 62×13 | 6 | 0 | 0 | 23×13 | 6 | 0 | 1 |
 | [t/in 2_selfloop_flow_down](#tin-2_selfloop_flow_down) | 45×11 | 4 | 0 | 0 | 23×13 | 6 | 0 | 0 |
-| [t/in 2_wrap](#tin-2_wrap) | 43×7 | 0 | 0 | 0 | 92×4 | 0 | 0 | 0 |
+| [t/in 2_split_bug](#tin-2_split_bug) | 13×5 | 0 | 0 | 0 | — | — | — | — |
+| [t/in 2_wrap](#tin-2_wrap) | 43×7 | 0 | 0 | 0 | 91×4 | 0 | 0 | 0 |
 | [t/in 2_zeros](#tin-2_zeros) | 16×6 | 2 | 0 | 0 | 15×6 | 2 | 0 | 0 |
 | [t/in 2nodes](#tin-2nodes) | 19×3 | 0 | 0 | 0 | 19×3 | 0 | 0 | 0 |
+| [t/in 3_autosplit_hang](#tin-3_autosplit_hang) | 19×3 | 0 | 0 | 0 | — | — | — | — |
 | [t/in 3_bend_bug](#tin-3_bend_bug) | 26×9 | 1 | 0 | 0 | 28×6 | 0 | 0 | 0 |
-| [t/in 3_cache_bug](#tin-3_cache_bug) | 24×14 | 1 | 0 | 0 | 29×9 | 1 | 0 | 0 |
+| [t/in 3_cache_bug](#tin-3_cache_bug) | 24×14 | 1 | 0 | 0 | 28×9 | 1 | 0 | 0 |
+| [t/in 3_cluster](#tin-3_cluster) | 33×3 | 0 | 0 | 0 | — | — | — | — |
 | [t/in 3_colors](#tin-3_colors) | 39×3 | 0 | 0 | 0 | 39×3 | 0 | 0 | 0 |
 | [t/in 3_corrupt](#tin-3_corrupt) | 30×3 | 0 | 0 | 0 | 30×3 | 0 | 0 | 0 |
 | [t/in 3_edge_labels_from_class](#tin-3_edge_labels_from_class) | 35×3 | 0 | 0 | 0 | 29×3 | 0 | 0 | 0 |
@@ -131,9 +159,9 @@ Graph::Easy's, or has more crossings.
 | [t/in 3_edge_start](#tin-3_edge_start) | 15×6 | 0 | 0 | 0 | 15×9 | 0 | 0 | 0 |
 | [t/in 3_empty_group](#tin-3_empty_group) | 15×7 | 0 | 0 | 0 | 22×10 | 0 | 0 | 0 |
 | [t/in 3_flow](#tin-3_flow) | 31×9 | 0 | 0 | 0 | 13×15 | 0 | 0 | 0 |
-| [t/in 3_group_align_center](#tin-3_group_align_center) | 48×9 | 0 | 0 | 0 | 50×9 | 0 | 0 | 0 |
+| [t/in 3_group_align_center](#tin-3_group_align_center) | 48×9 | 0 | 0 | 0 | 49×11 | 0 | 0 | 0 |
 | [t/in 3_inherit](#tin-3_inherit) | 14×15 | 0 | 0 | 0 | 14×15 | 0 | 0 | 0 |
-| [t/in 3_invisible_both](#tin-3_invisible_both) | 20×3 | 0 | 0 | 0 | 28×3 | 0 | 0 | 0 |
+| [t/in 3_invisible_both](#tin-3_invisible_both) | 20×3 | 0 | 0 | 0 | 26×3 | 0 | 0 | 0 |
 | [t/in 3_joining](#tin-3_joining) | 18×16 | 4 | 0 | 0 | 18×11 | 4 | 0 | 0 |
 | [t/in 3_joint](#tin-3_joint) | 33×9 | 1 | 0 | 0 | 27×9 | 1 | 0 | 0 |
 | [t/in 3_joint_short](#tin-3_joint_short) | 15×11 | 2 | 0 | 0 | 15×9 | 1 | 0 | 0 |
@@ -145,11 +173,17 @@ Graph::Easy's, or has more crossings.
 | [t/in 3_selfloop_flow_down](#tin-3_selfloop_flow_down) | 28×17 | 2 | 0 | 0 | 21×17 | 4 | 0 | 0 |
 | [t/in 3_selfloop_flow_left](#tin-3_selfloop_flow_left) | 48×5 | 2 | 0 | 0 | 44×5 | 2 | 0 | 0 |
 | [t/in 3_selfloop_flow_up](#tin-3_selfloop_flow_up) | 30×17 | 2 | 0 | 0 | 21×17 | 4 | 0 | 0 |
+| [t/in 3_split_attribute](#tin-3_split_attribute) | 13×7 | 0 | 0 | 0 | — | — | — | — |
 | [t/in 3nodes](#tin-3nodes) | 33×3 | 0 | 0 | 0 | 33×3 | 0 | 0 | 0 |
 | [t/in 4_2x2nodes](#tin-4_2x2nodes) | 28×6 | 0 | 0 | 0 | 28×6 | 0 | 0 | 0 |
 | [t/in 4_att](#tin-4_att) | 24×7 | 0 | 0 | 0 | 24×7 | 0 | 0 | 0 |
+| [t/in 4_autosplit_class](#tin-4_autosplit_class) | 9×6 | 0 | 0 | 0 | — | — | — | — |
+| [t/in 4_autosplit_empty](#tin-4_autosplit_empty) | 19×6 | 2 | 0 | 0 | — | — | — | — |
+| [t/in 4_autosplit_offset](#tin-4_autosplit_offset) | 30×6 | 1 | 0 | 0 | — | — | — | — |
+| [t/in 4_autosplit_shape](#tin-4_autosplit_shape) | 9×6 | 0 | 0 | 0 | — | — | — | — |
 | [t/in 4_bend_bug](#tin-4_bend_bug) | 28×9 | 2 | 0 | 0 | 28×9 | 0 | 0 | 0 |
-| [t/in 4_bug_joint_2](#tin-4_bug_joint_2) | 16×22 | 2 | 0 | 0 | 25×9 | 0 | 0 | 0 |
+| [t/in 4_bug_basename](#tin-4_bug_basename) | 25×8 | 4 | 0 | 0 | — | — | — | — |
+| [t/in 4_bug_joint_2](#tin-4_bug_joint_2) | 16×22 | 2 | 0 | 0 | 25×9 | 1 | 0 | 0 |
 | [t/in 4_collapse](#tin-4_collapse) | 40×6 | 0 | 0 | 0 | 37×6 | 0 | 0 | 0 |
 | [t/in 4_comma](#tin-4_comma) | 25×9 | 0 | 0 | 0 | 25×9 | 1 | 0 | 0 |
 | [t/in 4_cross](#tin-4_cross) | 25×15 | 0 | 1 | 0 | 15×6 | 0 | 0 | 0 |
@@ -159,6 +193,7 @@ Graph::Easy's, or has more crossings.
 | [t/in 4_edge_cross](#tin-4_edge_cross) | 39×11 | 6 | 1 | 0 | 41×9 | 7 | 0 | 0 |
 | [t/in 4_edge_labels](#tin-4_edge_labels) | 47×12 | 2 | 0 | 0 | 41×12 | 2 | 0 | 0 |
 | [t/in 4_edge_types](#tin-4_edge_types) | 47×6 | 0 | 0 | 0 | 44×6 | 0 | 0 | 0 |
+| [t/in 4_endless_loop](#tin-4_endless_loop) | 15×6 | 0 | 0 | 0 | — | — | — | — |
 | [t/in 4_endless_loop_2](#tin-4_endless_loop_2) | 15×6 | 0 | 0 | 0 | 15×9 | 0 | 0 | 0 |
 | [t/in 4_flow](#tin-4_flow) | 51×9 | 0 | 0 | 0 | 51×9 | 0 | 0 | 0 |
 | [t/in 4_flow_chain](#tin-4_flow_chain) | 26×9 | 0 | 0 | 0 | 38×9 | 0 | 0 | 0 |
@@ -169,7 +204,7 @@ Graph::Easy's, or has more crossings.
 | [t/in 4_lists](#tin-4_lists) | 53×6 | 2 | 0 | 0 | 28×11 | 5 | 0 | 0 |
 | [t/in 4_minlen](#tin-4_minlen) | 53×12 | 0 | 0 | 0 | 43×9 | 0 | 0 | 0 |
 | [t/in 4_near](#tin-4_near) | 37×9 | 0 | 0 | 0 | 38×9 | 1 | 0 | 0 |
-| [t/in 4_node_edge](#tin-4_node_edge) | 36×3 | 0 | 0 | 0 | 38×3 | 0 | 0 | 0 |
+| [t/in 4_node_edge](#tin-4_node_edge) | 36×3 | 0 | 0 | 0 | 37×3 | 0 | 0 | 0 |
 | [t/in 4_nodes_5_edges](#tin-4_nodes_5_edges) | 70×8 | 4 | 0 | 0 | 70×7 | 4 | 0 | 0 |
 | [t/in 4_nodes_6_edges](#tin-4_nodes_6_edges) | 75×11 | 7 | 0 | 0 | 72×9 | 7 | 0 | 0 |
 | [t/in 4_nodes_edge](#tin-4_nodes_edge) | 28×9 | 0 | 0 | 0 | 28×9 | 1 | 0 | 0 |
@@ -177,7 +212,7 @@ Graph::Easy's, or has more crossings.
 | [t/in 4groups_class](#tin-4groups_class) | 36×16 | 0 | 0 | 0 | 32×19 | 0 | 0 | 0 |
 | [t/in 4nodes](#tin-4nodes) | 44×9 | 0 | 0 | 0 | 44×9 | 0 | 0 | 0 |
 | [t/in 5_a-star_bug](#tin-5_a-star_bug) | 24×9 | 1 | 0 | 0 | 15×12 | 0 | 0 | 0 |
-| [t/in 5_arrow_styles](#tin-5_arrow_styles) | 44×18 | 6 | 0 | 0 | 85×5 | 4 | 0 | 0 |
+| [t/in 5_arrow_styles](#tin-5_arrow_styles) | 44×18 | 6 | 0 | 0 | 50×13 | 7 | 0 | 0 |
 | [t/in 5_flow](#tin-5_flow) | 41×9 | 0 | 0 | 0 | 56×9 | 0 | 0 | 0 |
 | [t/in 5_group_repair](#tin-5_group_repair) | 51×18 | 0 | 0 | 0 | 61×17 | 3 | 0 | 0 |
 | [t/in 5_group_split](#tin-5_group_split) | 54×19 | 2 | 0 | 0 | 71×11 | 2 | 0 | 0 |
@@ -188,28 +223,34 @@ Graph::Easy's, or has more crossings.
 | [t/in 5_multicell](#tin-5_multicell) | 45×17 | 0 | 0 | 0 | 43×15 | 0 | 0 | 0 |
 | [t/in 5_offsets](#tin-5_offsets) | 35×12 | 3 | 0 | 0 | 45×3 | 0 | 0 | 0 |
 | [t/in 5_offsets_2](#tin-5_offsets_2) | 35×12 | 6 | 0 | 0 | 28×17 | 7 | 0 | 0 |
-| [t/in 5_rounded](#tin-5_rounded) | 79×4 | 0 | 0 | 0 | 80×4 | 0 | 0 | 0 |
+| [t/in 5_rounded](#tin-5_rounded) | 79×4 | 0 | 0 | 0 | 79×4 | 0 | 0 | 0 |
 | [t/in 5_tree_joint](#tin-5_tree_joint) | 16×15 | 1 | 0 | 0 | 28×15 | 0 | 0 | 0 |
+| [t/in 6_autosplit_class](#tin-6_autosplit_class) | 29×9 | 0 | 0 | 0 | — | — | — | — |
 | [t/in 6_chain_10_edges](#tin-6_chain_10_edges) | 82×17 | 9 | 1 | 0 | 57×19 | 13 | 2 | 0 |
 | [t/in 6_chained](#tin-6_chained) | 69×12 | 3 | 0 | 0 | 69×11 | 3 | 0 | 0 |
+| [t/in 6_empty_row](#tin-6_empty_row) | 15×7 | 0 | 0 | 0 | — | — | — | — |
 | [t/in 6_fanout](#tin-6_fanout) | 61×12 | 1 | 0 | 0 | 58×15 | 0 | 0 | 0 |
 | [t/in 6_group_align](#tin-6_group_align) | 28×24 | 0 | 0 | 0 | 19×21 | 0 | 0 | 0 |
 | [t/in 6_joint](#tin-6_joint) | 44×21 | 1 | 0 | 0 | 42×21 | 1 | 0 | 0 |
 | [t/in 6_multicell](#tin-6_multicell) | 50×15 | 5 | 0 | 0 | 45×11 | 6 | 0 | 0 |
 | [t/in 6_multicell_offset](#tin-6_multicell_offset) | 28×18 | 0 | 0 | 0 | 18×18 | 0 | 0 | 0 |
 | [t/in 6_nested_groups](#tin-6_nested_groups) | 23×24 | 0 | 0 | 0 | 23×27 | 0 | 0 | 0 |
-| [t/in 6_ranks](#tin-6_ranks) | 25×15 | 4 | 0 | 0 | 55×3 | 0 | 0 | 0 |
+| [t/in 6_ranks](#tin-6_ranks) | 25×15 | 4 | 0 | 0 | 45×9 | 1 | 0 | 0 |
 | [t/in 6_split_join_loop](#tin-6_split_join_loop) | 56×12 | 4 | 0 | 0 | 35×11 | 2 | 0 | 0 |
+| [t/in 7_cluster](#tin-7_cluster) | 19×5 | 0 | 0 | 0 | — | — | — | — |
 | [t/in 7_star](#tin-7_star) | 43×18 | 0 | 0 | 0 | 45×21 | 0 | 0 | 0 |
 | [t/in 7_tree](#tin-7_tree) | 28×21 | 2 | 0 | 0 | 41×15 | 0 | 0 | 0 |
-| [t/in 8_align](#tin-8_align) | 71×21 | 0 | 0 | 0 | 83×19 | 0 | 0 | 0 |
+| [t/in 8_align](#tin-8_align) | 71×21 | 0 | 0 | 0 | 80×21 | 0 | 0 | 0 |
+| [t/in 8_basename](#tin-8_basename) | 14×18 | 0 | 0 | 0 | — | — | — | — |
 | [t/in 8_chain](#tin-8_chain) | 88×15 | 0 | 0 | 0 | 88×15 | 0 | 0 | 0 |
+| [t/in 8_endless_loop](#tin-8_endless_loop) | 25×12 | 2 | 0 | 0 | — | — | — | — |
 | [t/in 8_flow](#tin-8_flow) | 53×21 | 0 | 0 | 0 | 132×3 | 0 | 0 | 0 |
-| [t/in 8_invisible](#tin-8_invisible) | 76×25 | 7 | 0 | 0 | 86×13 | 4 | 0 | 0 |
-| [t/in 8_labels](#tin-8_labels) | 76×25 | 7 | 0 | 0 | 86×13 | 4 | 0 | 0 |
-| [t/in 8_optimize_bend](#tin-8_optimize_bend) | 72×19 | 5 | 1 | 1 | 80×16 | 1 | 0 | 0 |
+| [t/in 8_invisible](#tin-8_invisible) | 76×25 | 7 | 0 | 0 | 80×13 | 0 | 0 | 0 |
+| [t/in 8_labels](#tin-8_labels) | 76×25 | 7 | 0 | 0 | 85×15 | 4 | 0 | 0 |
+| [t/in 8_optimize_bend](#tin-8_optimize_bend) | 72×19 | 5 | 1 | 1 | 79×16 | 1 | 0 | 0 |
 | [t/in 8_points](#tin-8_points) | 71×2 | 0 | 0 | 0 | 75×3 | 0 | 0 | 0 |
 | [t/in 9_chain](#tin-9_chain) | 89×15 | 0 | 0 | 0 | 89×15 | 0 | 0 | 0 |
+| [t/in 9_cross](#tin-9_cross) | 48×15 | 8 | 1 | 1 | — | — | — | — |
 | [t/in 9_flow_south](#tin-9_flow_south) | 48×9 | 0 | 0 | 0 | 39×21 | 0 | 0 | 0 |
 | [t/in/dot 0_empty](#tindot-0_empty) | 0×1 | 0 | 0 | 0 | — | — | — | — |
 | [t/in/dot 10_numbers](#tindot-10_numbers) | 14×45 | 0 | 0 | 0 | 14×45 | 0 | 0 | 0 |
@@ -274,6 +315,20 @@ Graph::Easy's, or has more crossings.
 ## Drawings
 
 Graph::Easy on the left (or above), the easy layout on the right (or below).
+
+<a id="tin-0_empty_group"></a>
+### t/in 0_empty_group
+
+```text
+      (easy: error: rejected: the graph has no nodes)
+```
+
+<a id="tin-0_empty_groups"></a>
+### t/in 0_empty_groups
+
+```text
+      (easy: error: syntax: line 1: an edge to a group is not supported: draw it to a node in the group (fixes: edge-to-node))
+```
 
 <a id="tin-10_repair"></a>
 ### t/in 10_repair
@@ -492,6 +547,32 @@ To look at: 236% of the area.
 └─────┘      └─────┘
 ```
 
+<a id="tin-25_autosplit_empty"></a>
+### t/in 25_autosplit_empty
+
+```text
+             ┌──┐────┐─────┐     ┌────┐
+             │  │  C │     │ ──> │ A1 │
+             └──┘────┘─────┘     └────┘
+        ┌───┐───┐     ┌────┐
+        │ D │   │ ──> │ A2 │
+        └───┘───┘     └────┘
+    ┌──┐────┐         ┌────┐
+    │  │  E │     ──> │ A3 │
+    └──┘────┘         └────┘
+        ┌───┐         ┌────┐
+        │ F │     ──> │ A4 │
+        └───┘         └────┘
+        ┌───┐         ┌────┐
+        │ G │     ──> │ A5 │
+        └───┘         └────┘
+┌──┐───┐              ┌────┐
+│  │ H │          ──> │ A6 │
+└──┘───┘              └────┘
+
+(easy: error: syntax: line 1: nodes of several cells, [ | C | ], are not supported: write separate nodes, or \| for a | in the name (fixes: escape-pipe:| C |))
+```
+
 <a id="tin-2_autolabel"></a>
 ### t/in 2_autolabel
 
@@ -499,6 +580,28 @@ To look at: 236% of the area.
 ┌───────────────────────┐  Acme Tra â¦ rporated   ┌───────────────────────┐       ┌─────────────────────┐ Acme Tr ... porated ┌─────────────────────┐
 │ Bonn (eh â¦ ptstadt) │ ───────────────────────> │ Frankfur â¦ lughafen │        │ Bonn (e ... tstadt) ├────────────────────►│ Frankfu ... ughafen │
 └───────────────────────┘                          └───────────────────────┘      └─────────────────────┘                     └─────────────────────┘
+```
+
+<a id="tin-2_autosplit_empty"></a>
+### t/in 2_autosplit_empty
+
+```text
+┌────────┐──────────┐
+│ Siegen │ Siegburg │
+└────────┘──────────┘
+
+(easy: error: syntax: line 1: nodes of several cells, [ Siegen | Siegburg ], are not supported: write separate nodes, or \| for a | in the name (fixes: escape-pipe:Siegen | Siegburg))
+```
+
+<a id="tin-2_autosplit_escaped"></a>
+### t/in 2_autosplit_escaped
+
+```text
+┌───────┐───┐
+│ A | B │ C │
+└───────┘───┘
+
+(easy: error: syntax: line 2: nodes of several cells, [ A \| B | C ], are not supported: write separate nodes, or \| for a | in the name (fixes: escape-pipe:A \| B | C))
 ```
 
 <a id="tin-2_bidi_astar"></a>
@@ -577,11 +680,11 @@ To look at: 236% of the area.
 ### t/in 2_dot
 
 ```text
+                                     // digraph G {
+        // digraph G {
                                      ┌─────────────┐     ┌─────────┐
-        // digraph G {               │ Kummersbach ├────►│ Düsburg │
-                                     └─────────────┘     └─────────┘
-┌─────────────┐     ┌─────────┐
-│ Kummersbach │ ──> │ Düsburg │
+┌─────────────┐     ┌─────────┐      │ Kummersbach ├────►│ Düsburg │
+│ Kummersbach │ ──> │ Düsburg │      └─────────────┘     └─────────┘
 └─────────────┘     └─────────┘
 ```
 
@@ -589,12 +692,12 @@ To look at: 236% of the area.
 ### t/in 2_dot_dot_dash
 
 ```text
-┌·-··-··-··-··-··┐      ┌-·-┐      ┌─────────────────┐     ┌───┐
-│      Test      │      !   !      │      Test       │     │   │
-:      Test      :      ! B !      │       Test      ├┄┄┄┄►│ B │
-│ Test test test │      !   !      │  Test test test │     │   │
-:      test      : ··-> !   !      │       test      │     │   │
-└·-··-··-··-··-··┘      └-·-┘      └─────────────────┘     └───┘
+┌·-··-··-··-··-··┐      ┌-·-┐      ┌────────────────┐     ┌───┐
+│      Test      │      !   !      │      Test      │     │   │
+:      Test      :      ! B !      │      Test      ├┄┄┄┄►│ B │
+│ Test test test │      !   !      │ Test test test │     │   │
+:      test      : ··-> !   !      │      test      │     │   │
+└·-··-··-··-··-··┘      └-·-┘      └────────────────┘     └───┘
 ```
 
 <a id="tin-2_edges"></a>
@@ -625,11 +728,11 @@ To look at: 236% of the area.
 ### t/in 2_graph_label
 
 ```text
+                                   My Graph
+          My Graph
                                    ┌────────────┐     ┌────────┐
-          My Graph                 │ Regensburg ├────►│ Passau │
-                                   └────────────┘     └────────┘
-┌────────────┐     ┌────────┐
-│ Regensburg │ ──> │ Passau │
+┌────────────┐     ┌────────┐      │ Regensburg ├────►│ Passau │
+│ Regensburg │ ──> │ Passau │      └────────────┘     └────────┘
 └────────────┘     └────────┘
 ```
 
@@ -637,7 +740,7 @@ To look at: 236% of the area.
 ### t/in 2_group
 
 ```text
-┌−−−−−−−−−−−−−−−−−−−−−−−−−┐      ┌─ Test  group ───────────┐
+┌−−−−−−−−−−−−−−−−−−−−−−−−−┐      ┌─ Test group ────────────┐
 ╎ Test                    ╎      │                         │
 ╎ group                   ╎      │ ┌──────┐     ┌────────┐ │
 ╎                         ╎      │ │ Bonn ├────►│ Berlin │ │
@@ -684,7 +787,7 @@ To look at: 236% of the area.
 To look at: 136% of the area.
 
 ```text
-Test                         ┌─ Test  group ───────────┐
+Test                         ┌─ Test group ────────────┐
 group                        │                         │
                              │ ┌──────┐     ┌────────┐ │
 ┌──────┐     ┌────────┐      │ │ Bonn ├────►│ Berlin │ │
@@ -697,20 +800,20 @@ group                        │                         │
 ### t/in 2_invisible_left
 
 ```text
-        ┌────────┐      ┌───┐     ┌────────┐
-    ──> │ Berlin │      │   ├────►│ Berlin │
-        └────────┘      └───┘     └────────┘
+        ┌────────┐      ┌──┐     ┌────────┐
+    ──> │ Berlin │      │  ├────►│ Berlin │
+        └────────┘      └──┘     └────────┘
 ```
 
 <a id="tin-2_invisible_right"></a>
 ### t/in 2_invisible_right
 
-To look at: 150% of the area.
+To look at: 141% of the area.
 
 ```text
-┌──────┐          ┌──────┐     ┌───┐
-│ Bonn │ ──>      │ Bonn ├────►│   │
-└──────┘          └──────┘     └───┘
+┌──────┐          ┌──────┐     ┌──┐
+│ Bonn │ ──>      │ Bonn ├────►│  │
+└──────┘          └──────┘     └──┘
 ```
 
 <a id="tin-2_label"></a>
@@ -726,13 +829,13 @@ To look at: 150% of the area.
 ### t/in 2_label_align
 
 ```text
-┌─────────────────┐               ┌───┐      ┌─────────────────┐      A      ┌───┐
-│ Long Node Label │  A            │   │      │ Long Node Label │     long    │   │
-│ left            │        long   │ B │      │       left      │  edge label │   │
-│           right │  edge label   │   │      │      right      ├────────────►│ B │
-│     center      │ ────────────> │   │      │      center     │             │   │
-└─────────────────┘               └───┘      │                 │             │   │
-                                             └─────────────────┘             └───┘
+┌─────────────────┐               ┌───┐      ┌─────────────────┐     A      ┌───┐
+│ Long Node Label │  A            │   │      │ Long Node Label │    long    │   │
+│ left            │        long   │ B │      │      left       │ edge label │   │
+│           right │  edge label   │   │      │      right      ├───────────►│ B │
+│     center      │ ────────────> │   │      │     center      │            │   │
+└─────────────────┘               └───┘      │                 │            │   │
+                                             └─────────────────┘            └───┘
 ```
 
 <a id="tin-2_list_attr"></a>
@@ -751,13 +854,13 @@ To look at: 150% of the area.
 ### t/in 2_long_labels
 
 ```text
-┌──────┐          ┌───┐      ┌───────┐   A    ┌───┐
-│  My  │  A       │   │      │  My   │  long  │   │
-│ long │  long    │ B │      │  long │  label │   │
-│ node │  label   │   │      │  node ├───────►│ B │
-│ name │ ───────> │   │      │  name │        │   │
-└──────┘          └───┘      │       │        │   │
-                             └───────┘        └───┘
+┌──────┐          ┌───┐      ┌──────┐   A   ┌───┐
+│  My  │  A       │   │      │  My  │ long  │   │
+│ long │  long    │ B │      │ long │ label │   │
+│ node │  label   │   │      │ node ├──────►│ B │
+│ name │ ───────> │   │      │ name │       │   │
+└──────┘          └───┘      │      │       │   │
+                             └──────┘       └───┘
 ```
 
 <a id="tin-2_newlines"></a>
@@ -766,7 +869,7 @@ To look at: 150% of the area.
 ```text
 ┌────────┐     ┌⋯⋯⋯⋯⋯⋯⋯⋯┐      ┌────────┐     ┌────────┐
 │ Berlin │     ⋮ Berlin ⋮      │ Berlin ├────►│ Berlin │
-│  (W)   │ ──> ⋮  (O)   ⋮      │   (W)  │     │   (O)  │
+│  (W)   │ ──> ⋮  (O)   ⋮      │  (W)   │     │  (O)   │
 └────────┘     └⋯⋯⋯⋯⋯⋯⋯⋯┘      └────────┘     └────────┘
 ```
 
@@ -808,14 +911,27 @@ To look at: 150% of the area.
                                                    └─────────────────────┘
 ```
 
+<a id="tin-2_split_bug"></a>
+### t/in 2_split_bug
+
+```text
+┌───────────┐
+│  Some []  │
+└───────────┘
+│ Autosplit │
+└───────────┘
+
+(easy: error: syntax: line 1: nodes of several cells, [ Some [] || Autosplit ], are not supported: write separate nodes, or \| for a | in the name (fixes: escape-pipe:Some [] || Autosplit))
+```
+
 <a id="tin-2_wrap"></a>
 ### t/in 2_wrap
 
 ```text
-┌────────────┐  Drive         ┌───────────┐      ┌─────────────────────┐ Drive a car to the destination ┌───────────────────────────────────┐
-│ Frankfurt  │  a car         │     Small │      │   Frankfurt Oder    ├───────────────────────────────►│ Small city near a beautiful river │
-│    Oder    │  to            │ city near │      │  Flughafen-Terminal │                                │                                   │
-│ Flughafen- │  the           │         a │      └─────────────────────┘                                └───────────────────────────────────┘
+┌────────────┐  Drive         ┌───────────┐      ┌────────────────────┐ Drive a car to the destination ┌───────────────────────────────────┐
+│ Frankfurt  │  a car         │     Small │      │   Frankfurt Oder   ├───────────────────────────────►│ Small city near a beautiful river │
+│    Oder    │  to            │ city near │      │ Flughafen-Terminal │                                │                                   │
+│ Flughafen- │  the           │         a │      └────────────────────┘                                └───────────────────────────────────┘
 │  Terminal  │  destination   │ beautiful │
 │            │ ─────────────> │     river │
 └────────────┘                └───────────┘
@@ -842,6 +958,17 @@ To look at: 150% of the area.
 └─────┘     └─────┘      └─────┘     └─────┘
 ```
 
+<a id="tin-3_autosplit_hang"></a>
+### t/in 3_autosplit_hang
+
+```text
+┌───┐     ┌───┐───┐
+│ 1 │ ──> │ 2 │ 3 │
+└───┘     └───┘───┘
+
+(easy: error: syntax: line 3: nodes of several cells, [ 2|3 ], are not supported: write separate nodes, or \| for a | in the name (fixes: escape-pipe:2|3))
+```
+
 <a id="tin-3_bend_bug"></a>
 ### t/in 3_bend_bug
 
@@ -861,9 +988,9 @@ To look at: 150% of the area.
 ### t/in 3_cache_bug
 
 ```text
-┌−−−−−−−┐                     ┌─ G ───┐     ┌───┐     ┌───┐
-╎ G     ╎                     │       │     │ B ├────►│   │
-╎       ╎                     │       │     └───┘     └───┘
+┌−−−−−−−┐                     ┌─ G ───┐     ┌───┐     ┌──┐
+╎ G     ╎                     │       │     │ B ├────►│  │
+╎       ╎                     │       │     └───┘     └──┘
 ╎ ┌───┐ ╎                     │       │       ▲
 ╎ │ A │ ╎ ──────┐             │ ┌───┐ │   C   │
 ╎ └───┘ ╎       │             │ │ A ├─────────┘
@@ -875,6 +1002,17 @@ To look at: 150% of the area.
               ┌────┐
               │ B  │ ──>
               └────┘
+```
+
+<a id="tin-3_cluster"></a>
+### t/in 3_cluster
+
+```text
+┌───────┐───────────┐───────────┐
+│ Husum │ Schleswig │ Flensburg │
+└───────┘───────────┘───────────┘
+
+(easy: error: syntax: line 2: nodes of several cells, [ Husum | Schleswig | Flensburg ], are not supported: write separate nodes, or \| for a | in the name (fixes: escape-pipe:Husum | Schleswig | Flensburg))
 ```
 
 <a id="tin-3_colors"></a>
@@ -949,7 +1087,7 @@ To look at: 209% of the area.
                      ┌───┐
 ┌───┐     ┌───┐      │ C │
 │ A │ ──> │ B │      └───┘
-└───┘     └───┘      ┌─   ────────────────┐
+└───┘     └───┘      ┌────────────────────┐
 ┌───┐                │                    │
 │ C │                │    ┌───┐     ┌───┐ │
 └───┘                │    │ A ├────►│ B │ │
@@ -983,15 +1121,17 @@ To look at: 209% of the area.
 ### t/in 3_group_align_center
 
 ```text
-                                                      ┌─ Nodes: ───────────────────────────────────────┐
-                   My Graph                           │                                                │
-                                                      │ ┌─────────┐ label ┌─────────┐     ┌──────────┐ │
-                       Nodes:                         │ │  Right  │  text │  Left   │     │  Center  │ │
-                                                      │ │ Aligned ├──────►│ aligned ├────►│  aligned │ │
-┌─────────┐  label   ┌─────────┐     ┌─────────┐      │ │         │       │         │     │          │ │
-│   Right │   text   │ Left    │     │ Center  │      │ └─────────┘       └─────────┘     └──────────┘ │
-│ Aligned │ ───────> │ aligned │ ──> │ aligned │      │                                                │
-└─────────┘          └─────────┘     └─────────┘      └────────────────────────────────────────────────┘
+                                                      My Graph
+                   My Graph
+                                                      ┌─ Nodes: ──────────────────────────────────────┐
+                       Nodes:                         │                                               │
+                                                      │ ┌─────────┐ label ┌─────────┐     ┌─────────┐ │
+┌─────────┐  label   ┌─────────┐     ┌─────────┐      │ │  Right  │ text  │  Left   │     │ Center  │ │
+│   Right │   text   │ Left    │     │ Center  │      │ │ Aligned ├──────►│ aligned ├────►│ aligned │ │
+│ Aligned │ ───────> │ aligned │ ──> │ aligned │      │ │         │       │         │     │         │ │
+└─────────┘          └─────────┘     └─────────┘      │ └─────────┘       └─────────┘     └─────────┘ │
+                                                      │                                               │
+                                                      └───────────────────────────────────────────────┘
 ```
 
 <a id="tin-3_inherit"></a>
@@ -1018,12 +1158,10 @@ To look at: 209% of the area.
 <a id="tin-3_invisible_both"></a>
 ### t/in 3_invisible_both
 
-To look at: 140% of the area.
-
 ```text
-        ┌──────┐          ┌───┐     ┌──────┐     ┌───┐
-    ──> │ Bonn │ ──>      │   ├────►│ Bonn ├────►│   │
-        └──────┘          └───┘     └──────┘     └───┘
+        ┌──────┐          ┌──┐     ┌──────┐     ┌──┐
+    ──> │ Bonn │ ──>      │  ├────►│ Bonn ├────►│  │
+        └──────┘          └──┘     └──────┘     └──┘
 ```
 
 <a id="tin-3_joining"></a>
@@ -1216,6 +1354,21 @@ To look at: 197% of the area.
                      └───────┘      └───────────────────┘
 ```
 
+<a id="tin-3_split_attribute"></a>
+### t/in 3_split_attribute
+
+```text
+┌−−−−−−−−−−−┐
+╎   Some    ╎
+└───────────┘
+│ Autosplit │
+└───────────┘
+│   Node    │
+└───────────┘
+
+(easy: error: syntax: line 3: nodes of several cells, [ Some || Autosplit || Node ], are not supported: write separate nodes, or \| for a | in the name (fixes: escape-pipe:Some || Autosplit || Node))
+```
+
 <a id="tin-3nodes"></a>
 ### t/in 3nodes
 
@@ -1242,12 +1395,68 @@ To look at: 197% of the area.
 
 ```text
 ┌────────────┐     ┌───┐      ┌────────────┐     ┌───┐
-│ $a = "9";  │     │ 2 │      │ $a = '9';  ├────►│ 2 │
+│ $a = "9";  │     │ 2 │      │ $a = "9";  ├────►│ 2 │
 │ my $b = 1; │ ──> │   │      │ my $b = 1; │     │   │
 └────────────┘     └───┘      └────────────┘     └───┘
 ┌────────────┐     ┌───┐      ┌────────────┐     ┌───┐
-│  $a = ";%  │ ──> │ 4 │      │  $a = ';%  ├────►│ 4 │
+│  $a = ";%  │ ──> │ 4 │      │  $a = ";%  ├────►│ 4 │
 └────────────┘     └───┘      └────────────┘     └───┘
+```
+
+<a id="tin-4_autosplit_class"></a>
+### t/in 4_autosplit_class
+
+```text
+╔═══╗⋯⋯⋯┐
+║ A ║ B ⋮
+╚═══╝⋯⋯⋯┘
+┌−−−┐═══╗
+╎ C ║ D ║
+└−−−┘═══╝
+
+(easy: error: syntax: line 6: nodes of several cells, [ A|B ], are not supported: write separate nodes, or \| for a | in the name (fixes: escape-pipe:A|B))
+```
+
+<a id="tin-4_autosplit_empty"></a>
+### t/in 4_autosplit_empty
+
+```text
+
+  ┌─────────┐
+  │         ∨
+┌───┐────┐────┐───┐
+│ 1 │  2 │    │ 3 │
+└───┘────┘────┘───┘
+
+(easy: error: syntax: line 4: nodes of several cells, [ 2| |3 ], are not supported: write separate nodes, or \| for a | in the name (fixes: escape-pipe:2| |3))
+```
+
+<a id="tin-4_autosplit_offset"></a>
+### t/in 4_autosplit_offset
+
+```text
+┌───┐
+│ 1 │ ───────────┐
+└───┘            ∨
+          ┌───┐────┐     ┌───┐
+          │ 2 │  3 │ ──> │ 3 │
+          └───┘────┘     └───┘
+
+(easy: error: syntax: line 2: nodes of several cells, [ 2|3 ], are not supported: write separate nodes, or \| for a | in the name (fixes: escape-pipe:2|3))
+```
+
+<a id="tin-4_autosplit_shape"></a>
+### t/in 4_autosplit_shape
+
+```text
+┌───┐
+│ A │ B
+└───┘
+    │───┐
+  C │ D │
+     ───┘
+
+(easy: error: syntax: line 1: nodes of several cells, [ A|B ], are not supported: write separate nodes, or \| for a | in the name (fixes: escape-pipe:A|B))
 ```
 
 <a id="tin-4_bend_bug"></a>
@@ -1265,19 +1474,35 @@ To look at: 197% of the area.
 └────────┘     └───────────┘      └────────┘
 ```
 
+<a id="tin-4_bug_basename"></a>
+### t/in 4_bug_basename
+
+```text
+
+  ┌──────────────┐
+  │              ∨
+┌───┐     ┌───┐────┐────┐
+│ u │ ──> │ a │  b │  c │
+└───┘     └───┘────┘────┘
+  │                   ∧
+  └───────────────────┘
+
+(easy: error: syntax: line 1: nodes of several cells, [ a | b | c ], are not supported: write separate nodes, or \| for a | in the name (fixes: escape-pipe:a | b | c))
+```
+
 <a id="tin-4_bug_joint_2"></a>
 ### t/in 4_bug_joint_2
 
 ```text
-┌───┐                 ┌───┐     ┌───┐     ┌───┐
-│ E │                 │ B │◄───►│ E │◄───►│ C │
-└───┘                 └───┘     └───┘     └───┘
-  │                               ▲
+┌───┐                 ┌───┐
+│ E │                 │ B ├───────┐
+└───┘                 └───┘       │
   │                               │
-  │                               ▼
-  │                             ┌───┐
-  │        ┌───┐                │ D │
-  └────┬── │ B │                └───┘
+  │                               │
+  │                               │
+  │                   ┌───┐     ┌─┴─┐     ┌───┐
+  │        ┌───┐      │ D ├─────┤ E ├─────┤ C │
+  └────┬── │ B │      └───┘     └───┘     └───┘
        │   └───┘
        │
        │
@@ -1346,7 +1571,7 @@ To look at: 197% of the area.
 
 ```text
           ┌───┐                ┌───┐     ┌───┐
-          │ C │                │ A ├────►│ B │
+          │ C │                │ A │     │ B │
           └───┘                └───┘     └───┘
             ╵                  ┌───┐     ┌───┐
             ╵                  │ C ├┄┄┄┄►│ D │
@@ -1467,6 +1692,20 @@ To look at: 197% of the area.
 ┌───────────────┐  test-text   ┌──────────────┐      ┌───────────────┐ test-text ┌──────────────┐
 │ Bischofswerde │ ───────────> │ Finsterwalde │      │ Bischofswerde ├──────────►│ Finsterwalde │
 └───────────────┘              └──────────────┘      └───────────────┘           └──────────────┘
+```
+
+<a id="tin-4_endless_loop"></a>
+### t/in 4_endless_loop
+
+```text
+┌───┐     ┌───┐
+│ 1 │ ──> │ 2 │
+└───┘     └───┘
+┌───┐────┐
+│ 3 │  4 │
+└───┘────┘
+
+(easy: error: syntax: line 4: nodes of several cells, [ 3|4 ], are not supported: write separate nodes, or \| for a | in the name (fixes: escape-pipe:3|4))
 ```
 
 <a id="tin-4_endless_loop_2"></a>
@@ -1646,9 +1885,9 @@ To look at: 146% of the area.
 ### t/in 4_node_edge
 
 ```text
-┌───┐      test                ┌───┐      ┌───┐     ┌──────┐     ┌───┐     ┌───┐
-│ A │ ────--------─────---───> │ B │      │ A ├─────┤ test ├─────┤   ├────►│ B │
-└───┘                          └───┘      └───┘     └──────┘     └───┘     └───┘
+┌───┐      test                ┌───┐      ┌───┐     ┌──────┐     ┌──┐     ┌───┐
+│ A │ ────--------─────---───> │ B │      │ A ├─────┤ test ├─────┤  ├────►│ B │
+└───┘                          └───┘      └───┘     └──────┘     └──┘     └───┘
 ```
 
 <a id="tin-4_nodes_5_edges"></a>
@@ -1784,19 +2023,19 @@ To look at: 146% of the area.
 ### t/in 5_arrow_styles
 
 ```text
-     ┌──────────────┐                                 ┌──────────────────┐                    ┌──────────────────────────────────┐
-     │    Hagnau    │ ───────┐                        │                  │                    ▼                                  ▼
-     └──────────────┘        │                    ┌───┴────┐     ┌───────┴───────┐     ┌──────────────┐     ┌──────────┐     ┌────────┐
-       │                     │                    │ Mainau ├────►│ Unteruhlingen │◄───►│ Oberuhlingen │◄───►│ Uhlingen │◄───►│ Hagnau │
-       │                     │                    └────────┘     └───────────────┘     └──────────────┘     └──────────┘     └────────┘
-       │                     │
-       │                     │
-     ┌──────────────┐      ┌───────────────┐
-  ┌▷ │ Oberuhlingen │ ◀──▶ │   Uhlingen    │
-  │  └──────────────┘      └───────────────┘
-  │
-  │    ┌─────────────────────┐
-  │    │                     │
+     ┌──────────────┐                                 ┌──────────────────┐
+     │    Hagnau    │ ───────┐                        │                  │
+     └──────────────┘        │                    ┌───┴────┐     ┌───────┴───────┐
+       │                     │                    │ Mainau ├─────┤ Unteruhlingen │◄────────────────┐
+       │                     │                    └────────┘     └───────────────┘                 │
+       │                     │                                                                     │
+       │                     │                        ┌─────────────────────────────────────┐      │
+     ┌──────────────┐      ┌───────────────┐          │                                     │      │
+  ┌▷ │ Oberuhlingen │ ◀──▶ │   Uhlingen    │      ┌───┴────┐     ┌───────────────┐     ┌────┴─────┐│
+  │  └──────────────┘      └───────────────┘      │ Hagnau ├─────┤ Oberuhlingen  │◄───►│ Uhlingen ││
+  │                                               └────────┘     └───────────────┘     └──────────┘│
+  │    ┌─────────────────────┐                                           ▲                         │
+  │    │                     │                                           └─────────────────────────┘
   │  ┌──────────────┐      ┌⋯⋯⋯⋯⋯⋯⋯⋯⋯⋯⋯⋯⋯⋯⋯┐
   │  │    Mainau    │ ──── ⋮ Unteruhlingen ⋮
   │  └──────────────┘      └⋯⋯⋯⋯⋯⋯⋯⋯⋯⋯⋯⋯⋯⋯⋯┘
@@ -2029,10 +2268,10 @@ To look at: 155% of the area.
 ⋮         ⋮ ──> ╎         ╎ ──> ║ (Berlin) ║ ──> ┃          ┃ ──> │           │
 ╰⋯⋯⋯⋯⋯⋯⋯⋯⋯╯     ╰−−−−−−−−−╯      ══════════       ━━━━━━━━━━      ╰───────────╯
 
-┌─────────┐     ┌─────────┐     ┌───────────┐     ┌──────────┐     ┌───────────┐
-│ Pullach ├────►│ Parsing ├────►│  Pankow   ├────►│ Pullheim ├────►│ Paderborn │
-│         │     │         │     │  (Berlin) │     │          │     │           │
-└─────────┘     └─────────┘     └───────────┘     └──────────┘     └───────────┘
+┌─────────┐     ┌─────────┐     ┌──────────┐     ┌──────────┐     ┌───────────┐
+│ Pullach ├────►│ Parsing ├────►│  Pankow  ├────►│ Pullheim ├────►│ Paderborn │
+│         │     │         │     │ (Berlin) │     │          │     │           │
+└─────────┘     └─────────┘     └──────────┘     └──────────┘     └───────────┘
 ```
 
 <a id="tin-5_tree_joint"></a>
@@ -2056,6 +2295,23 @@ To look at: 175% of the area.
   │       │    │                 ┌────┐
   └─────> │ A4 │                 │ A2 │
           └────┘                 └────┘
+```
+
+<a id="tin-6_autosplit_class"></a>
+### t/in 6_autosplit_class
+
+```text
+┌───┐     ┌────────┐────┐───┐
+│ 1 │ ──> │   D    │  B │ C │
+└───┘     └────────┘────┘───┘
+            ∧
+            │
+            │
+          ┌───┐     ┌───┐
+          │ 2 │ ──> │ 3 │
+          └───┘     └───┘
+
+(easy: error: syntax: line 7: nodes of several cells, [ A|B|C ], are not supported: write separate nodes, or \| for a | in the name (fixes: escape-pipe:A|B|C))
 ```
 
 <a id="tin-6_chain_10_edges"></a>
@@ -2101,6 +2357,21 @@ To look at: crossings 2 > 1.
 ┌─────────┐       │                                                        │ Koblenz │◄───────┘
 │ Koblenz │ <─────┘                                                        └─────────┘
 └─────────┘
+```
+
+<a id="tin-6_empty_row"></a>
+### t/in 6_empty_row
+
+```text
+┌───┐     ┌───┐
+│ A │ ──> │ C │
+└───┘     └───┘
+│   │     │   │
+└───┘     └───┘
+│ B │     │ D │
+└───┘     └───┘
+
+(easy: error: syntax: line 1: nodes of several cells, [ A|| ||B ], are not supported: write separate nodes, or \| for a | in the name (fixes: escape-pipe:A|| ||B))
 ```
 
 <a id="tin-6_fanout"></a>
@@ -2263,15 +2534,15 @@ To look at: crossings 2 > 1.
 ### t/in 6_ranks
 
 ```text
-┌───┐     ┌───┐     ┌───┐      ┌───┐     ┌───┐     ┌───┐     ┌───┐     ┌───┐     ┌───┐
-│ A │ ──> │ B │ ──> │ C │      │ A ├────►│ B ├────►│ C ├────►│ D ├────►│ E ├────►│ F │
-└───┘     └───┘     └───┘      └───┘     └───┘     └───┘     └───┘     └───┘     └───┘
-                      │
-  ┌───────────────────┘
-  ∨
-┌───┐     ┌───┐
-│ D │ ──> │ E │
-└───┘     └───┘
+┌───┐     ┌───┐     ┌───┐      ┌───┐     ┌───┐     ┌───┐     ┌───┐     ┌───┐
+│ A │ ──> │ B │ ──> │ C │      │ A ├────►│ B ├────►│ C ├────►│ D ├────►│ E │
+└───┘     └───┘     └───┘      └───┘     └───┘     └───┘     └───┘     └─┬─┘
+                      │                                                  │
+  ┌───────────────────┘                                                  │
+  ∨                                                                      │
+┌───┐     ┌───┐                                              ┌───┐       │
+│ D │ ──> │ E │                                              │ F │◄──────┘
+└───┘     └───┘                                              └───┘
             │
   ┌─────────┘
   ∨
@@ -2296,6 +2567,19 @@ To look at: crossings 2 > 1.
                            │       ┌───┐       │                │                             │
                            └─────> │ Y │ ──────┘                └─────────────────────────────┘
                                    └───┘
+```
+
+<a id="tin-7_cluster"></a>
+### t/in 7_cluster
+
+```text
+┌───┐─────┐───┐───┐
+│ A │ BCD │ E │ F │
+└───┘─────┘───┘───┘
+│ G │     │ H │
+└───┘─────┘───┘
+
+(easy: error: syntax: line 2: nodes of several cells, [ A | BCD | E | F || G | | H ], are not supported: write separate nodes, or \| for a | in the name (fixes: escape-pipe:A | BCD | E | F || G | | H))
 ```
 
 <a id="tin-7_star"></a>
@@ -2356,27 +2640,53 @@ To look at: crossings 2 > 1.
 ### t/in 8_align
 
 ```text
-                                                                             ┌───────────────┐ aligned ┌────────────┐
-                               My Graph                                      │    Center     │   left  │            │
-                                                                             │  aligned text ├────────►│ Rightmost  │
-  ┌──────────────┐                                                ┌───┐      │               │         │            │
-  │              │             Left                 center        │   │      └───────────────┘         └────────────┘
-  │      B       │             align                 align        │ A │      ┌───────────────┐         ┌────────────┐           ┌────────────┐           ┌───┐
-  │              │ ─────────>  no border      ──>  no border  ──> │   │      │               │         │    Left    │           │   center   │           │   │
-  └──────────────┘                                                └───┘      │       B       ├────────►│    align   ├──────────►│    align   ├──────────►│ A │
-  ┌──────────────┐  aligned   ┌───────────┐                                  │               │         │  no border │           │  no border │           │   │
-  │    Center    │  left      │ Rightmost │                                  └───────────────┘         └────────────┘           └────────────┘           └───┘
-  │ aligned text │ ─────────> │           │                                  ┌─ Nodes: ────────────────────────────────────────────────────────────────────────┐
-  └──────────────┘            └───────────┘                                  │                                                                                 │
-┌−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−┐                                │                                       ┌─────────┐    label     ┌─────────┐      │
-╎                                    Nodes: ╎                                │                                       │  Right  │     text     │  Left   │      │
-╎                                           ╎                                │                                       │ Aligned ├─────────────►│ aligned │      │
-╎ ┌──────────────┐    label   ┌───────────┐ ╎                                │                                       │         │              │         │      │
-╎ │        Right │     text   │ Left      │ ╎                                │                                       └─────────┘              └─────────┘      │
-╎ │      Aligned │ ─────────> │ aligned   │ ╎                                │                                                                                 │
-╎ └──────────────┘            └───────────┘ ╎                                └─────────────────────────────────────────────────────────────────────────────────┘
-╎                                           ╎
-└−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−┘
+                                                                             My Graph
+                               My Graph
+                                                                             ┌──────────────┐ aligned ┌───────────┐
+  ┌──────────────┐                                                ┌───┐      │    Center    │  left   │           │
+  │              │             Left                 center        │   │      │ aligned text ├────────►│ Rightmost │
+  │      B       │             align                 align        │ A │      │              │         │           │
+  │              │ ─────────>  no border      ──>  no border  ──> │   │      └──────────────┘         └───────────┘
+  └──────────────┘                                                └───┘      ┌──────────────┐         ┌───────────┐           ┌───────────┐           ┌───┐
+  ┌──────────────┐  aligned   ┌───────────┐                                  │              │         │   Left    │           │  center   │           │   │
+  │    Center    │  left      │ Rightmost │                                  │      B       ├────────►│   align   ├──────────►│   align   ├──────────►│ A │
+  │ aligned text │ ─────────> │           │                                  │              │         │ no border │           │ no border │           │   │
+  └──────────────┘            └───────────┘                                  └──────────────┘         └───────────┘           └───────────┘           └───┘
+┌−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−┐                                ┌─ Nodes: ─────────────────────────────────────────────────────────────────────┐
+╎                                    Nodes: ╎                                │                                                                              │
+╎                                           ╎                                │                                     ┌─────────┐   label     ┌─────────┐      │
+╎ ┌──────────────┐    label   ┌───────────┐ ╎                                │                                     │  Right  │   text      │  Left   │      │
+╎ │        Right │     text   │ Left      │ ╎                                │                                     │ Aligned ├────────────►│ aligned │      │
+╎ │      Aligned │ ─────────> │ aligned   │ ╎                                │                                     │         │             │         │      │
+╎ └──────────────┘            └───────────┘ ╎                                │                                     └─────────┘             └─────────┘      │
+╎                                           ╎                                │                                                                              │
+└−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−┘                                └──────────────────────────────────────────────────────────────────────────────┘
+```
+
+<a id="tin-8_basename"></a>
+### t/in 8_basename
+
+```text
+         ┌───┐
+         │ 1 │
+         └───┘
+           │
+           │
+           ∨
+┌───┐───┐────┐
+│ A │ B │  C │
+└───┘───┘────┘
+         ┌───┐
+         │ 2 │
+         └───┘
+           │
+           │
+           ∨
+┌───┐───┐────┐
+│ A │ B │  C │
+└───┘───┘────┘
+
+(easy: error: syntax: line 1: nodes of several cells, [ A|B|C ], are not supported: write separate nodes, or \| for a | in the name (fixes: escape-pipe:A|B|C))
 ```
 
 <a id="tin-8_chain"></a>
@@ -2414,6 +2724,26 @@ To look at: crossings 2 > 1.
                                           ┌───────────┐
                                           │ Chemnitz  │
                                           └───────────┘
+```
+
+<a id="tin-8_endless_loop"></a>
+### t/in 8_endless_loop
+
+```text
+
+  ┌───────────────────┐
+  │                   ∨
+┌───┐     ┌───┐     ┌───┐
+│ 1 │ ──> │ 2 │ ──> │ 3 │
+└───┘     └───┘     └───┘
+┌───┐────┐
+│ 3 │  4 │
+└───┘────┘
+┌───┐────┐────┐
+│ 5 │  6 │  7 │
+└───┘────┘────┘
+
+(easy: error: syntax: line 6: nodes of several cells, [ 3|4 ], are not supported: write separate nodes, or \| for a | in the name (fixes: escape-pipe:3|4))
 ```
 
 <a id="tin-8_flow"></a>
@@ -2477,19 +2807,19 @@ To look at: crossings 2 > 1.
                  │  Four  │
                  └────────┘
 
-                                              ┌────────────────────┐
-                                              │                    ▼
-┌──────┐  Test  ┌─────┐     ┌────────┐     ┌──┴───┐            ┌───────┐     ┌───────┐
-│      │  label │     │     │        │     │      │ Test label │       │     │       │
-│ Four │◄┄┄┄┄┄┄┄┤ One │━━━━►│ Three  │◄───►│ Five ├┄┄┄┄┄┄┄┄┄┄┄►│ Seven ├─────┤ Eight │
-│      │        │     │     │        │     │      │            │       │     │       │
-└──────┘        └──┬──┘     └────────┘     └──┬───┘            └───────┘     └───────┘
-                   │            ▲             │                                  ▲
-                 label      Test label        └──────────────────────────────────┘
-                   ▼            ▼
-                ┌─────┐     ┌────────┐
-                │ Two │     │  Six   │
-                └─────┘     └────────┘
+My sample graph
+
+┌──────┐ Test  ┌─────┐     ┌────────┐     ┌──────┐            ┌───────┐┌───────┐
+│      │ label │     │     │        │     │      │ Test label │       ││       │
+│ Four │◄┄┄┄┄┄┄┤ One │━━━━►│ Three  │◄━━━►│ Five ├┄┄┄┄┄┄┄┄┄┄┄►│ Seven ││ Eight │
+│      │       │     │     │        │     │      │            │       ││       │
+└──────┘       └─────┘     └────────┘     └──────┘            └───────┘└───────┘
+                               ▲
+                           Test label
+                               ▼
+┌─────┐                    ┌────────┐
+│ Two │                    │  Six   │
+└─────┘                    └────────┘
 ```
 
 <a id="tin-8_labels"></a>
@@ -2522,19 +2852,21 @@ To look at: crossings 2 > 1.
                  │  Four  │
                  └────────┘
 
-                                              ┌────────────────────┐
-                                              │                    ▼
-┌──────┐  Test  ┌─────┐     ┌────────┐     ┌──┴───┐            ┌───────┐     ┌───────┐
-│      │  label │     │     │        │     │      │ Test label │       │     │       │
-│ Four │◄┄┄┄┄┄┄┄┤ One │━━━━►│ Three  │◄───►│ Five ├┄┄┄┄┄┄┄┄┄┄┄►│ Seven ├─────┤ Eight │
-│      │        │     │     │        │     │      │            │       │     │       │
-└──────┘        └──┬──┘     └────────┘     └──┬───┘            └───────┘     └───────┘
-                   │            ▲             │                                  ▲
-                 label      Test label        └──────────────────────────────────┘
-                   ▼            ▼
-                ┌─────┐     ┌────────┐
-                │ Two │     │  Six   │
-                └─────┘     └────────┘
+My sample graph
+
+                                             ┌────────────────────┐
+                                             │                    ▼
+┌──────┐ Test  ┌─────┐     ┌────────┐     ┌──┴───┐            ┌───────┐     ┌───────┐
+│      │ label │     │     │        │     │      │ Test label │       │     │       │
+│ Four │◄┄┄┄┄┄┄┤ One │━━━━►│ Three  │◄━━━►│ Five ├┄┄┄┄┄┄┄┄┄┄┄►│ Seven ├─────┤ Eight │
+│      │       │     │     │        │     │      │            │       │     │       │
+└──────┘       └──┬──┘     └────────┘     └──┬───┘            └───────┘     └───────┘
+                  │            ▲             │                                  ▲
+                label      Test label        └──────────────────────────────────┘
+                  ▼            ▼
+               ┌─────┐     ┌────────┐
+               │ Two │     │  Six   │
+               └─────┘     └────────┘
 ```
 
 <a id="tin-8_optimize_bend"></a>
@@ -2547,16 +2879,16 @@ To look at: crossings 2 > 1.
   :            :                                                                                        ▲
   :       ┌────┼────────────────────────────────────────────────┐                                   100 times
   ∨       │    :                                                ∨                                       ┆
-┌──────┐  │  ┌────────────┐     ┌───────┐     ┌─────────┐     ┌────────┐      ┌─────────┐ Testlabel ┌───┴────┐     ┌─────────┐     ┌─────────┐     ┌─────────┐
-│ init │  │  │    main    │     │ parse │     │ execute │     │ make a │      │ cleanup │◄──────────┤  main  ├────►│  parse  ├────►│ execute ├────►│ compare │
-│      │ ─┘  │            │ ──> │       │ ──> │         │ ──> │ string │      └─────────┘           └───┬────┘     └─────────┘     └────┬────┘     └─────────┘
-└──────┘     └────────────┘     └───────┘     └─────────┘     └────────┘                                ┆                               │
-               │                                │                                                       ┆                               │
-               │ Testlabel                      │                                                       ▼                               │
-               ∨                                ∨                                                   ┌────────┐     ┌─────────┐          │
-             ┌────────────┐                   ┌─────────┐                                           │  init  ├────►│ make a  │◄─────────┘
-             │  cleanup   │                   │ compare │                                           │        │     │  string │
-             └────────────┘                   └─────────┘                                           └────────┘     └─────────┘
+┌──────┐  │  ┌────────────┐     ┌───────┐     ┌─────────┐     ┌────────┐      ┌─────────┐ Testlabel ┌───┴────┐     ┌────────┐     ┌─────────┐     ┌─────────┐
+│ init │  │  │    main    │     │ parse │     │ execute │     │ make a │      │ cleanup │◄──────────┤  main  ├────►│ parse  ├────►│ execute ├────►│ compare │
+│      │ ─┘  │            │ ──> │       │ ──> │         │ ──> │ string │      └─────────┘           └───┬────┘     └────────┘     └────┬────┘     └─────────┘
+└──────┘     └────────────┘     └───────┘     └─────────┘     └────────┘                                ┆                              │
+               │                                │                                                       ┆                              │
+               │ Testlabel                      │                                                       ▼                              │
+               ∨                                ∨                                                   ┌────────┐     ┌────────┐          │
+             ┌────────────┐                   ┌─────────┐                                           │  init  ├────►│ make a │◄─────────┘
+             │  cleanup   │                   │ compare │                                           │        │     │ string │
+             └────────────┘                   └─────────┘                                           └────────┘     └────────┘
              ┌────────────┐
              │   printf   │
              └────────────┘
@@ -2608,6 +2940,29 @@ To look at: 158% of the area.
              ┌─────────┐                   ┌───────────┐
              │ Cottbus │                   │ Chemnitz  │
              └─────────┘                   └───────────┘
+```
+
+<a id="tin-9_cross"></a>
+### t/in 9_cross
+
+```text
+
+                      ┌────────────────────────┐
+                      │                        │
+                      │                        │
+  ┌─────────┐    ┌────┼───────────────────┐    │
+  │         ∨    │    │                   │    │
+┌───┐     ┌───┐  │  ┌───┐          ┌───┐────┐  │
+│ U │     │ I │ <┘  │ A │ ───────> │ B │  I │ <┘
+└───┘     └───┘     └───┘          └───┘────┘
+            │       │   │────┐
+            │       │ C │  D │
+            ∨       └───┘────┘
+          ┌───┐     │   │
+          │ Z │     │ E │
+          └───┘     └───┘
+
+(easy: error: syntax: line 3: nodes of several cells, [ B|I ], are not supported: write separate nodes, or \| for a | in the name (fixes: escape-pipe:B|I))
 ```
 
 <a id="tin-9_flow_south"></a>
@@ -3369,7 +3724,7 @@ To look at: 196% of the area.
 ```text
 (Graph::Easy: Graph::Easy fails: ' ( Left:  [ A ]  -> [ B ]) { align: left; } ( Right: [ C ] -> [ D ]) { align: right; } ( Center: [ E ] -> [ F ]) { align: center; }' not recognized by Graph::Easy::Parser::Graphviz at scripts/graph-easy-boxart.pl line 34.)
 
-(easy: error: syntax: unsupported graph type '( Left:  [ A ]  -> [ B ]) { align: left; }'. Supported types: 'graph' or 'flowchart' with an optional direction (TD, TB, BT, LR, RL))
+(easy: error: syntax: line 1: unexpected character '(')
 ```
 
 <a id="tindot-7_record"></a>

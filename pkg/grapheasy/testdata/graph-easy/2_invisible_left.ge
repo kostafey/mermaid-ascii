@@ -1,0 +1,4 @@
+edge	#0	Berlin		solid	->
+graph	flow	LR
+node	#0	 
+node	Berlin	Berlin

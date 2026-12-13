@@ -1,0 +1,8 @@
+graph	flow	LR
+node	ABCDEFGH.0	A
+node	ABCDEFGH.1	BCD
+node	ABCDEFGH.2	E
+node	ABCDEFGH.3	F
+node	ABCDEFGH.4	G
+node	ABCDEFGH.5	 
+node	ABCDEFGH.6	H

@@ -67,9 +67,8 @@ func main() {
 		}
 		return files
 	}
-	for _, f := range glob("pkg/gridlayout/testdata/graph-easy/*.mmd") {
-		name := strings.TrimSuffix(filepath.Base(f), ".mmd")
-		pairs = append(pairs, pair{name, "t/in", filepath.Join(*geRoot, "t", "in", name+".txt"), f})
+	for _, f := range glob("pkg/grapheasy/testdata/graph-easy/*.txt") {
+		pairs = append(pairs, pair{strings.TrimSuffix(filepath.Base(f), ".txt"), "t/in", f, f})
 	}
 	for _, f := range glob("pkg/dot/testdata/graph-easy/*.dot") {
 		pairs = append(pairs, pair{strings.TrimSuffix(filepath.Base(f), ".dot"), "t/in/dot", f, f})
@@ -138,6 +137,7 @@ func easy(file string) counts {
 	}
 	config := diagram.DefaultConfig()
 	config.Layout, config.PaddingYDefault = "easy", true
+	config.From = map[string]string{".txt": "graph-easy", ".dot": "dot", ".mmd": "mermaid"}[filepath.Ext(file)]
 	if m := maxWidth.FindSubmatch(src); m != nil {
 		config.MaxWidth, _ = strconv.Atoi(string(m[1]))
 	}
@@ -272,10 +272,10 @@ func report(results []result) string {
 	p("Written by `scripts/compare-graph-easy.sh`; do not edit. Every graph of the\n")
 	p("corpora (DESIGN.md §12) drawn by Graph::Easy 0.76 (`as_boxart`,\n")
 	p("`PERL_HASH_SEED=0`) and by `mermaid-ascii --layout easy`, both in Unicode.\n\n")
-	p("- **t/in**: Graph::Easy reads its own `t/in/NAME.txt`, the easy layout the\n")
-	p("  Mermaid that `scripts/graph-easy-to-mermaid.pl` made of it, which drops\n")
-	p("  what Mermaid cannot say (shapes, colours, ports, per-edge flow) and so\n")
-	p("  may differ from what Graph::Easy draws.\n")
+	p("- **t/in**: both read the same file in Graph::Easy's own notation. The\n")
+	p("  easy layout ignores what places nodes by hand (`origin`, `offset`), the\n")
+	p("  sides edges leave from (`start`, `end`), a flow per edge, shapes and\n")
+	p("  colours, and rejects nodes of several cells (`[ A | B ]`).\n")
 	p("- **t/in/dot**, **skill**: both read the same DOT file.\n")
 	p("- **cases**: Graph::Easy reads the DOT twin, the easy layout the Mermaid\n")
 	p("  file, at the width it asks for (`wide-lr`: 80 columns).\n\n")

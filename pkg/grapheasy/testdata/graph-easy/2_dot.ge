@@ -1,0 +1,5 @@
+edge	Kummersbach	Düsburg		solid	->
+graph	flow	LR
+graph	label	// digraph G {
+node	Düsburg	Düsburg
+node	Kummersbach	Kummersbach

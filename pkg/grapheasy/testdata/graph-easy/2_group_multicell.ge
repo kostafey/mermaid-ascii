@@ -1,0 +1,5 @@
+edge	Frankfurt a. Main\\n (Flughafen)	Berlin		solid	->
+graph	flow	LR
+group	Some group:	Some group:		Berlin,Frankfurt a. Main\\n (Flughafen)
+node	Berlin	Berlin
+node	Frankfurt a. Main\\n (Flughafen)	Frankfurt a. Main\\n (Flughafen)

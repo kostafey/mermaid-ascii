@@ -1,0 +1,7 @@
+edge	Cuxhaven	Bremen		solid	->
+graph	flow	LR
+group	German Cities	German Cities		Bremen,Cuxhaven,Flensburg,Hamburg
+node	Bremen	Bremen
+node	Cuxhaven	Cuxhaven
+node	Flensburg	Flensburg
+node	Hamburg	Hamburg

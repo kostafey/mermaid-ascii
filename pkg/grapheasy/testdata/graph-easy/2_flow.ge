@@ -1,0 +1,4 @@
+edge	Left	Right		solid	->
+graph	flow	LR
+node	Left	Left
+node	Right	Right

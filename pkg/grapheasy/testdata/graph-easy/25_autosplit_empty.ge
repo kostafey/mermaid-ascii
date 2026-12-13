@@ -1,0 +1,32 @@
+edge	C.2	A1		solid	->
+edge	D.2	A2		solid	->
+edge	E.2	A3		solid	->
+edge	F.2	A4		solid	->
+edge	G.2	A5		solid	->
+edge	H.3	A6		solid	->
+graph	flow	LR
+node	A1	A1
+node	A2	A2
+node	A3	A3
+node	A4	A4
+node	A5	A5
+node	A6	A6
+node	C.0	 
+node	C.1	C
+node	C.2	 
+node	D.0	 
+node	D.1	D
+node	D.2	 
+node	E.0	 
+node	E.1	E
+node	E.2	 
+node	F.0	 
+node	F.1	F
+node	F.2	 
+node	G.0	 
+node	G.1	G
+node	G.2	 
+node	H.0	 
+node	H.1	H
+node	H.2	 
+node	H.3	 

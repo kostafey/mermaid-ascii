@@ -1,0 +1,7 @@
+edge	Bingen	Mainz		solid	<->
+edge	Bischofswerde	Finsterwalde	test-text	solid	->
+graph	flow	LR
+node	Bingen	Bingen
+node	Bischofswerde	Bischofswerde
+node	Finsterwalde	Finsterwalde
+node	Mainz	Mainz

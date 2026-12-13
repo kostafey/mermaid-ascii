@@ -1,0 +1,6 @@
+edge	1	23.1		solid	->
+graph	flow	LR
+node	1	1
+node	23.0	2
+node	23.1	 
+node	23.2	3

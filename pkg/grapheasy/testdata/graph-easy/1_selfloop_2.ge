@@ -1,0 +1,6 @@
+edge	Main	Main	Until not done	solid	->
+edge	Main	Main	Until not done	solid	->
+edge	Main	Main	Until not done	solid	->
+edge	Main	Main	Until not done	solid	->
+graph	flow	LR
+node	Main	Main

@@ -1,0 +1,6 @@
+edge	Left	Lefty, too		solid	->
+edge	Lefty, too	Right		solid	->
+graph	flow	TB
+node	Left	Left
+node	Lefty, too	Lefty, too
+node	Right	Right

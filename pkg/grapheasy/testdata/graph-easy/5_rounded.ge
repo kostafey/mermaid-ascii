@@ -1,0 +1,10 @@
+edge	Pankow\\n (Berlin)	Pullheim		solid	->
+edge	Parsing	Pankow\\n (Berlin)		solid	->
+edge	Pullach	Parsing		solid	->
+edge	Pullheim	Paderborn		solid	->
+graph	flow	LR
+node	Paderborn	Paderborn
+node	Pankow\\n (Berlin)	Pankow\\n (Berlin)
+node	Parsing	Parsing
+node	Pullach	Pullach
+node	Pullheim	Pullheim

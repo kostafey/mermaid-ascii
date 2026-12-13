@@ -1,0 +1,6 @@
+edge	Bonn	Frankfurt		solid	->
+graph	flow	LR
+node	Berlin	Berlin
+node	Bonn	Bonn
+node	Frankfurt	Frankfurt
+node	Ulm	Ulm

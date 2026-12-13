@@ -1,0 +1,4 @@
+edge	Berlin\\n (W)	Berlin\\n (O)		solid	->
+graph	flow	LR
+node	Berlin\\n (O)	Berlin\\n (O)
+node	Berlin\\n (W)	Berlin\\n (W)

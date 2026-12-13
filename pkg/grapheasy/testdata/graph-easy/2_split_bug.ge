@@ -1,0 +1,3 @@
+graph	flow	LR
+node	Some []Autosplit.0	Some []
+node	Some []Autosplit.1	Autosplit

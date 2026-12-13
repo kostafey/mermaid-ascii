@@ -1,0 +1,12 @@
+edge	Hello World	middle		solid	->
+edge	middle	A		solid	->
+edge	middle	B		solid	->
+edge	middle	C		solid	->
+edge	middle	D		solid	->
+graph	flow	LR
+node	A	Hello World!
+node	B	Hello World!
+node	C	Hello World!
+node	D	Hello World!
+node	Hello World	Hello World
+node	middle	/dev/fanout

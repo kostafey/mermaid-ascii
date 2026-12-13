@@ -1,0 +1,14 @@
+edge	A	A1		solid	->
+edge	A	A2		solid	->
+edge	A	A3		solid	->
+edge	A2	A21		solid	->
+edge	A2	A22		solid	->
+edge	A2	A23		solid	->
+graph	flow	LR
+node	A	A
+node	A1	A1
+node	A2	A2
+node	A21	A21
+node	A22	A22
+node	A23	A23
+node	A3	A3

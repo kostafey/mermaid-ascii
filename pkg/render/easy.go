@@ -15,6 +15,7 @@ import (
 	"github.com/AlexanderGrooff/mermaid-ascii/pkg/dot"
 	"github.com/AlexanderGrooff/mermaid-ascii/pkg/er"
 	"github.com/AlexanderGrooff/mermaid-ascii/pkg/graph"
+	"github.com/AlexanderGrooff/mermaid-ascii/pkg/grapheasy"
 	"github.com/AlexanderGrooff/mermaid-ascii/pkg/graphmodel"
 	"github.com/AlexanderGrooff/mermaid-ascii/pkg/gridlayout"
 	"github.com/AlexanderGrooff/mermaid-ascii/pkg/gridlayout/verify"
@@ -81,22 +82,32 @@ func Run(input string, config *diagram.Config) (r Report) {
 	var m graphmodel.Model
 	var diags []graphmodel.Diagnostic
 	switch {
-	case syntax == "dot":
+	case syntax == "dot" || syntax == "graph-easy":
 		if config.Layout == "classic" {
+			name := map[string]string{"dot": "DOT", "graph-easy": "Graph::Easy's notation"}[syntax]
 			return Report{Exit: ExitRejected, Diagnostics: []graphmodel.Diagnostic{{
 				Severity: graphmodel.Error,
 				Code:     "rejected",
-				Message:  "DOT is drawn only by the easy layout",
+				Message:  name + " is drawn only by the easy layout",
 				Fixes:    []string{"layout:easy"},
 			}}}
 		}
-		g, ds, err := dot.Parse(body)
+		var gt []string
+		var err error
+		if syntax == "dot" {
+			var g dot.Graph
+			g, diags, err = dot.Parse(body)
+			m, gt = g.Model, g.Title
+		} else {
+			var g grapheasy.Graph
+			g, diags, err = grapheasy.Parse(body)
+			m, gt = g.Model, g.Title
+		}
 		if err != nil {
 			return syntaxReport(err, offset)
 		}
-		m, diags = g.Model, ds
 		if title == "" {
-			title = strings.Join(g.Title, "\n")
+			title = strings.Join(gt, "\n")
 		}
 	case config.Layout != "easy" || sequence.IsSequenceDiagram(strings.TrimSpace(body)) || er.IsErDiagram(strings.TrimSpace(body)):
 		return runUpstream(input, config)
@@ -131,7 +142,8 @@ func Run(input string, config *diagram.Config) (r Report) {
 // is Mermaid.
 func DetectSyntax(input string) string {
 	inComment := false
-	for _, line := range strings.Split(input, "\n") {
+	lines := strings.Split(input, "\n")
+	for k, line := range lines {
 		line = strings.TrimSpace(line)
 		if inComment {
 			if _, rest, ok := strings.Cut(line, "*/"); ok {
@@ -153,6 +165,19 @@ func DetectSyntax(input string) string {
 		}
 		// Comments inside the line are blanks: strict/**/digraph/**/{
 		line = inlineComment.ReplaceAllString(line, " ")
+		if strings.HasPrefix(line, "[") || strings.HasPrefix(line, "(") {
+			return "graph-easy"
+		}
+		// The selector's { may be on a later line.
+		rest := strings.Join(append([]string{line}, lines[k+1:]...), "\n")
+		if m := classSelector.FindStringSubmatch(rest); m != nil {
+			// "graph {" opens a DOT graph or Graph::Easy's graph
+			// attributes; those are "name: value", with no = and no edge.
+			if m[1] != "graph" || graphEasyAttributes(rest) {
+				return "graph-easy"
+			}
+			return "dot"
+		}
 		fields := strings.Fields(strings.ReplaceAll(line, "{", " { "))
 		switch first := strings.ToLower(fields[0]); {
 		case first == "strict" || first == "digraph":
@@ -165,6 +190,19 @@ func DetectSyntax(input string) string {
 	return "mermaid"
 }
 
+// classSelector is the start of a Graph::Easy class selector: "node {",
+// "edge.red, .big {", "graph {".
+var classSelector = regexp.MustCompile(`^(\.\w+|graph|(?:edge|group|node)(?:\.\w+)?)(?:\s*,\s*(?:\.\w+|graph|(?:edge|group|node)(?:\.\w+)?))*\s*\{`)
+
+// graphEasyAttributes reports whether the first { } block of text holds
+// Graph::Easy attributes, "name: value", rather than DOT statements.
+func graphEasyAttributes(text string) bool {
+	_, body, _ := strings.Cut(text, "{")
+	body, _, _ = strings.Cut(body, "}")
+	return strings.Contains(body, ":") && !strings.ContainsAny(body, "=") &&
+		!strings.Contains(body, "->") && !strings.Contains(body, "--")
+}
+
 var (
 	mermaidDirection = regexp.MustCompile(`^(?i:TD|TB|BT|LR|RL)$`)
 	inlineComment    = regexp.MustCompile(`/\*.*?\*/`)
@@ -174,8 +212,12 @@ var (
 func syntaxReport(err error, offset int) Report {
 	d := graphmodel.Diagnostic{Severity: graphmodel.Error, Code: "syntax", Message: err.Error()}
 	var de *dot.Error
-	if errors.As(err, &de) {
+	var ge *grapheasy.Error
+	switch {
+	case errors.As(err, &de):
 		d = de.Diagnostic
+	case errors.As(err, &ge):
+		d = ge.Diagnostic
 	}
 	if d.Subject.Line > 0 {
 		d.Subject.Line += offset

@@ -20,7 +20,8 @@ files=("$root"/pkg/gridlayout/testdata/graph-easy/*.mmd
        "$root"/pkg/gridlayout/testdata/cases/*.mmd
        "$root"/pkg/dot/testdata/cases/*.dot
        "$root"/pkg/dot/testdata/graph-easy/*.dot
-       "$root"/pkg/dot/testdata/skill/*.dot)
+       "$root"/pkg/dot/testdata/skill/*.dot
+       "$root"/pkg/grapheasy/testdata/graph-easy/*.txt)
 
 draw() { # file -> one line: the checksum of every output of the file
     local f=$1 out

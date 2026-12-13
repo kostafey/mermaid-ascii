@@ -1,0 +1,28 @@
+edge	1Check	1Backend		solid	->
+edge	1Check	1Backend		solid	->
+edge	1Database	1Backend		solid	->
+edge	1Database	1Backend		solid	->
+edge	1Proxy	1Check		solid	->
+edge	1Proxy	1Check		solid	->
+edge	1Proxy	1Database		solid	->
+edge	1Proxy	1Database		solid	->
+edge	1Proxy	1Server		solid	->
+edge	1Proxy	1Server		solid	->
+edge	Check	Backend		solid	->
+edge	Database	Backend		solid	->
+edge	Proxy	Check		solid	->
+edge	Proxy	Database		solid	->
+edge	Proxy	Server		solid	->
+graph	flow	LR
+group	DMZ1:	DMZ1:		1Backend,1Database,1Proxy,1Server
+group	DMZ:	DMZ:		Backend,Database,Proxy,Server
+node	1Backend	1Backend
+node	1Check	1Check
+node	1Database	1Database
+node	1Proxy	1Proxy
+node	1Server	1Server
+node	Backend	Backend
+node	Check	Check
+node	Database	Database
+node	Proxy	Proxy
+node	Server	Server

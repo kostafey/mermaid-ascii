@@ -14,19 +14,22 @@ import (
 	"testing"
 )
 
-// TestNoRangeOverMap type-checks every package of the layout and fails on
-// a range over a map: map order is random, and nothing may depend on it
-// (DESIGN.md §2.1). Maps are for lookup only.
+// TestNoRangeOverMap type-checks every package of the layout and of the
+// parsers into its model, and fails on a range over a map: map order is
+// random, and nothing may depend on it (DESIGN.md §2.1). Maps are for
+// lookup only.
 func TestNoRangeOverMap(t *testing.T) {
 	var dirs []string
-	err := filepath.WalkDir(".", func(path string, d os.DirEntry, err error) error {
-		if err == nil && d.IsDir() && d.Name() != "testdata" {
-			dirs = append(dirs, path)
+	for _, root := range []string{".", filepath.Join("..", "dot"), filepath.Join("..", "grapheasy")} {
+		err := filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
+			if err == nil && d.IsDir() && d.Name() != "testdata" {
+				dirs = append(dirs, path)
+			}
+			return err
+		})
+		if err != nil {
+			t.Fatal(err)
 		}
-		return err
-	})
-	if err != nil {
-		t.Fatal(err)
 	}
 	fset := token.NewFileSet()
 	imp := importer.ForCompiler(fset, "source", nil)

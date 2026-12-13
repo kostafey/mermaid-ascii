@@ -1,0 +1,7 @@
+edge	Input	Output		solid	->
+edge	Output	Network		thick	->
+graph	flow	LR
+group	Router:	Router:		Input,Output
+node	Input	Input
+node	Network	Network
+node	Output	Output

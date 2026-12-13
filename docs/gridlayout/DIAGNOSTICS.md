@@ -59,12 +59,13 @@ upstream's: 0, or 1 with a `classic` error.
 
 | Code | Severity | Exit | When |
 |---|---|---|---|
-| `syntax` | error | 1 | DOT that does not parse, or uses what the subset rejects (ports, records, HTML labels; DESIGN.md §9.2); a Mermaid line that is neither an edge nor a node (`A B C`); a Mermaid parser error. `line` is set where known. |
+| `syntax` | error | 1 | DOT that does not parse, or uses what the subset rejects (ports, records, HTML labels; DESIGN.md §9.2); Graph::Easy's notation that does not parse, or uses nodes of several cells or edges to groups (DESIGN.md §9.4); a Mermaid line that is neither an edge nor a node (`A B C`); a Mermaid parser error. `line` is set where known. |
 | `classic` | error | 1 | Any error of the classic layout or of the sequence and ER renderers, with upstream's message. |
-| `rejected` | error | 3 | DOT with `--layout classic` (DOT is drawn only by the easy layout); a graph without nodes. |
+| `rejected` | error | 3 | DOT or Graph::Easy's notation with `--layout classic` (they are drawn only by the easy layout); a graph without nodes. |
 | `too-many-nodes` | warning | | More than 40 nodes. |
 | `ignored-statement` | info | | A Mermaid `class`, `style`, `linkStyle`, `click`, `direction`, `accTitle` or `accDescr` line: the easy layout does not draw it. |
-| `ignored-attribute` | info | | A DOT attribute outside the subset, once per name and kind (graph, node, edge). |
+| `ignored-attribute` | info | | A DOT attribute outside the subset, or a Graph::Easy attribute not drawn (`origin`, `offset`, `start`, `end`, colours...), once per name and kind (graph, node, edge, group). |
+| `anonymous-node` | info | | Graph::Easy's anonymous node `[ ]`, drawn as an empty box where Graph::Easy leaves a blank. |
 | `number-split` | warning | | A DOT numeral running into letters, `123abc`, read as two ids, as Graphviz does. |
 | `node-in-two-clusters` | warning | | A DOT node mentioned in two clusters, neither inside the other: it stays in the first. |
 | `hint-ignored` | warning | | A placement hint not kept in the drawing, or written wrong (an unknown hint or node id, too few nodes); `line` is the hint's. The drawing is made without it. |
@@ -88,7 +89,12 @@ helps. `<node>` is a node id, `<edge>` is `From->To`.
 | `remove-self-loop:<node>` | `edge-unroutable` at a node that also has a self-loop | drop that self-loop, which takes two sides of the node |
 | `drop-edge-label:<edge>` | `label-unplaced`; `edge-unroutable` of a labelled self-loop, which may go only above or below its node | drop the label |
 | `layout:easy` | `rejected` for DOT with `--layout classic` | use `--layout easy`, or none |
-| `close-brace`, `close-bracket`, `close-quote`, `close-comment` | DOT `syntax` | close what is open |
+| `close-brace`, `close-bracket`, `close-quote`, `close-comment` | DOT or Graph::Easy `syntax` | close what is open |
+| `escape-pipe:<node>` | Graph::Easy `syntax`: a node of several cells, `[ A \| B ]` | write separate nodes, or escape the bar in the name with a backslash |
+| `edge-to-node` | Graph::Easy `syntax`: an edge to or from a group | draw it to or from a node in the group |
+| `remove-paren` | Graph::Easy `syntax`: a `)` that closes no group | remove it |
+| `edge-label-form` | Graph::Easy `syntax`: an edge that cannot be read | write `-->`, `==>`, `..>`, ..., and a label as `-- label -->`, the same pattern on both sides, with blanks |
+| `attribute-form` | Graph::Easy `syntax`: an attribute without a colon | write `name: value;` |
 | `plain-label` | DOT `syntax`: an HTML label `<...>` | write the label as a quoted string |
 | `plain-label:<node>` | DOT `syntax`: record fields in a label | write the label without `\|` and `{}` |
 | `drop-port:<node>` | DOT `syntax`: a port `a:p` | name the node alone |

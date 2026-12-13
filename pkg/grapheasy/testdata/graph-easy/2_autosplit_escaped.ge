@@ -1,0 +1,3 @@
+graph	flow	LR
+node	A \\BC.0	A \\| B
+node	A \\BC.1	C

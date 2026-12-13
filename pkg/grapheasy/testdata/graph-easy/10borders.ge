@@ -1,0 +1,16 @@
+edge	Dashed	none		thick	->
+edge	Solid	Dotted		dotted	->
+edge	dot-dash	Bold		dotted	->
+edge	dot-dot-dash	wave		dotted	->
+edge	double-dash	Double		dotted	->
+graph	flow	LR
+node	Bold	Bold
+node	Dashed	Dashed
+node	Dotted	Dotted
+node	Double	Double
+node	Solid	Solid
+node	dot-dash	dot-dash
+node	dot-dot-dash	dot-dot-dash
+node	double-dash	double-dash
+node	none	none
+node	wave	wave

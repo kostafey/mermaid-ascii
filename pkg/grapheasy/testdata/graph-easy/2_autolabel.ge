@@ -1,0 +1,4 @@
+edge	Bonn	Frankfurt (Main) / Flughafen	Acme Tr ... porated	solid	->
+graph	flow	LR
+node	Bonn	Bonn (e ... tstadt)
+node	Frankfurt (Main) / Flughafen	Frankfu ... ughafen

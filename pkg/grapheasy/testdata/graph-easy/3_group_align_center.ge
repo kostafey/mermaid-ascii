@@ -1,0 +1,8 @@
+edge	Left\\naligned	Center\\n aligned		solid	->
+edge	Right\\nAligned	Left\\naligned	label\\n text	solid	->
+graph	flow	LR
+graph	label	My Graph
+group	Nodes:	Nodes:		Center\\n aligned,Left\\naligned,Right\\nAligned
+node	Center\\n aligned	Center\\n aligned
+node	Left\\naligned	Left\\naligned
+node	Right\\nAligned	Right\\nAligned

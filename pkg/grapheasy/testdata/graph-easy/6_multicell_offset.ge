@@ -1,0 +1,11 @@
+edge	High	D		solid	->
+edge	High	E		solid	->
+edge	Wide	B		solid	->
+edge	Wide	C		solid	->
+graph	flow	LR
+node	B	B
+node	C	C
+node	D	D
+node	E	E
+node	High	High
+node	Wide	Wide

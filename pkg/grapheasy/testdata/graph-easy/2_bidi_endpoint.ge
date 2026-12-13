@@ -1,0 +1,4 @@
+edge	Erfurt	Bad Schandau		solid	<->
+graph	flow	LR
+node	Bad Schandau	Bad Schandau
+node	Erfurt	Erfurt

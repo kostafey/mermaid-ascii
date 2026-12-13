@@ -1,0 +1,4 @@
+edge	Red	Black	red	solid	->
+graph	flow	LR
+node	Black	Black
+node	Red	Red

@@ -1,0 +1,8 @@
+edge	Passau	Siegen		solid	->
+edge	Siegen	Aschaffenburg		solid	->
+edge	Siegen	Regensburg		solid	->
+graph	flow	LR
+node	Aschaffenburg	Aschaffenburg
+node	Passau	Passau
+node	Regensburg	Regensburg
+node	Siegen	Siegen

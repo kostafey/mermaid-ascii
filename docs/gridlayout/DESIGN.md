@@ -15,6 +15,7 @@ Section 13 lists the decisions taken at review.
 pkg/graphmodel        Model, Placed, Options, Diagnostic, Layout (SEAM.md §2)
 pkg/graph             Mermaid parser, Properties.Model(), Classic layout (upstream + seam)
 pkg/dot               DOT subset parser → Model                          (new)
+pkg/grapheasy         Graph::Easy's own notation → Model                 (new, §9.4)
 pkg/gridlayout        the easy engine: Place(Model, Options) → Placed     (new)
 pkg/gridlayout/verify property checker over Model + Placed + text        (new)
 pkg/render            picks syntax and layout, draws, maps diagnostics
@@ -682,10 +683,11 @@ Codes (listed in `docs/gridlayout/DIAGNOSTICS.md`):
 |---|---|---|
 | `syntax` | error (exit 1) | DOT parser; Mermaid lines the parser could not read: a `Fallback` node (SEAM.md §2) whose ID is not a plain node id, such as `A B C`, and is not a `class`/`style`/`linkStyle` line (a lone `A[label]` is a `Fallback` node too, and valid) |
 | `ignored-statement` | info | Mermaid `class`, `style`, `linkStyle` in the easy layout |
-| `ignored-attribute` | info | DOT attribute not in the subset, once per name |
+| `ignored-attribute` | info | DOT or Graph::Easy attribute not drawn, once per name |
+| `anonymous-node` | info | Graph::Easy's `[ ]`, drawn as an empty box |
 | `number-split` | warning | DOT `123abc`, read as two ids (§9.2) |
 | `node-in-two-clusters` | warning | DOT node mentioned in two clusters apart (§9.2) |
-| `rejected` | error (exit 3) | DOT with `--layout classic`; an empty graph |
+| `rejected` | error (exit 3) | DOT or Graph::Easy's notation with `--layout classic`; an empty graph |
 | `too-many-nodes` | warning | more than 40 nodes |
 | `hint-ignored` | warning | §6 |
 | `edge-unroutable` | error (exit 4) | §3.5 |
@@ -821,11 +823,76 @@ As built (the parser came before the hints of §6 and the CLI of §9.3):
 
 ### 9.3 Front-end selection
 
-`--from mermaid|dot|auto` (default `auto`): the first line that is neither
-blank nor a comment (`%%`, `//`, `#`, `/*`) decides. DOT: `strict`,
-`digraph`, or `graph` followed by `{` or by an id and `{`. Mermaid:
-`graph TD|TB|BT|LR|RL`, `flowchart …`, `sequenceDiagram`, `erDiagram`.
-DOT always uses the easy layout; `--layout classic` with DOT is `rejected`.
+`--from mermaid|dot|graph-easy|auto` (default `auto`): the first line
+that is neither blank nor a comment (`%%`, `//`, `#`, `/*`) decides. DOT:
+`strict`, `digraph`, or `graph` followed by `{` or by an id and `{`.
+Graph::Easy's notation: `[` or `(` first, a class selector (`node {`,
+`edge.red, .big {`), or `graph {` whose first block holds `name: value`
+with no `=` and no edge. Mermaid: `graph TD|TB|BT|LR|RL`, `flowchart …`,
+`sequenceDiagram`, `erDiagram`. DOT and Graph::Easy's notation always use
+the easy layout; `--layout classic` with them is `rejected`.
+
+### 9.4 Graph::Easy's notation (`pkg/grapheasy`)
+
+Graph::Easy reads its own notation not by a grammar but by fragments
+(Parser.pm `from_text`): it joins the lines, drops comments, and takes off
+the front of the text the first of its handlers that matches: a class
+selector with attributes (`node.red { … }`), a group's start (`( Name [`)
+or end (`) { … }`), a stray attribute block, a node with optional
+attributes (`[ A ] { … }`), a comma and a node (a list), an edge with
+optional attributes and the node it leads to. A stack of the nodes on the
+left, the last edge and a stack of open groups carry a statement over
+lines and lists. `pkg/grapheasy` does the same, with the same handlers in
+the same order, so that it reads what Graph::Easy reads:
+
+- Edges are `-->`, `==>`, `..>`, `- >`, `~~>`, `.->`, `..->`, `<-->` and
+  the like, `--` and the others without `>` undirected, and a label between
+  the same pattern on both sides, `-- label -->`. Graph::Easy matches them
+  with one regular expression that refers back to the left pattern; Go's
+  has no back references, so `edge.go` lists the ways to read an edge in
+  the order Perl's backtracking tries them, and the first one after which
+  a node follows is taken.
+- An edge's style comes from its pattern as in Graph::Easy: without a
+  label from the last unit of the pattern (`-->` solid, `.->` dot-dash),
+  with one from the whole pattern; its own `style` attribute is over the
+  pattern, a class's under it. Dotted, dashed, dot-dash, dot-dot-dash and
+  wave are drawn dotted, bold, broad, wide and double thick, invisible as a
+  hidden edge.
+- Attribute values are stored as Graph::Easy stores them: quotes dropped,
+  `\;` and friends unescaped, `%XX` decoded, control bytes dropped;
+  hyphenated names (`arrow-style`) are its aliases. A class selector's
+  attributes apply by kind (`node`, `edge`, `group`, `graph`), by class
+  (`edge.red` for `class: red`, `.red` for any kind).
+- Labels: a node's `label` or its name, an edge's `label` over the one in
+  its pattern, a group's `label` or its name; `\n`, `\r`, `\l` and `\c`
+  break lines; `autolabel` (inherited from the graph) shortens a label to
+  its start, ` ... ` and its end, as Graph::Easy does for ASCII output.
+- A node mentioned in a group moves into it, the last one winning, as in
+  Graph::Easy. An empty name `[ ]` is a new anonymous node, `#<id>`, and an
+  unnamed group `Group #<id>`, numbered by Graph::Easy's object counter so
+  that the names match; an anonymous node is drawn as an empty box, with
+  an `anonymous-node` info.
+- The graph's `flow` (`east` by default, so LR) and `label` (the title);
+  `rank: same` set on a list of nodes at once, and equal numeric ranks,
+  become same-rank hints (§6).
+- Rejected (exit 1, `syntax`): nodes of several cells, `[ A | B ]`
+  (`escape-pipe:<name>`); an edge to or from a group (`edge-to-node`); an
+  unclosed node or attribute block (`close-bracket`, `close-brace`); a
+  `)` that closes nothing (`remove-paren`); an edge that cannot be read
+  (`edge-label-form`); an attribute without `:` (`attribute-form`).
+- Ignored, with one `ignored-attribute` info per name: what places nodes
+  by hand (`origin`, `offset`), the sides of edges (`start`, `end`), a
+  flow per node or edge, shapes, colours, borders and everything else not
+  listed above. `origin`/`offset` and `start`/`end` are the next step.
+- Tests: `scripts/graph-easy-txt-lists.pl` dumps what Graph::Easy reads
+  from each of its 149 `t/in/*.txt` (copied to `testdata/graph-easy/`):
+  the graph's flow and label, nodes with labels, edges with label, line
+  and ends, groups with label, parent and members. 129 files read alike,
+  20 are rejected (19 with nodes of several cells, one with edges between
+  groups), none otherwise. The 125 cases of `t/parser.t` give
+  Graph::Easy's summary: 114 alike, 11 rejected for the same reasons.
+  Every file read is laid out and checked (`TestDraw`); 2 edges are lost,
+  on the nodes with three and four labelled self-loops, as in corpus 1.
 
 ## 10. What is reused from `pkg/graph`
 

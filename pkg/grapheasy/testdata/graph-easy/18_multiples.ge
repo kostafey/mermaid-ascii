@@ -1,0 +1,40 @@
+edge	1Bautzen	1Berlin		solid	->
+edge	1Berlin	1Kassel		solid	->
+edge	1Bonn	1Berlin		dotted	->
+edge	1Bonn	1Koblenz		dotted	->
+edge	1Bonn	1Ulm		solid	->
+edge	1Ulm	1Bautzen		solid	->
+edge	1Ulm	1Koblenz		solid	->
+edge	2Bautzen	2Berlin		solid	->
+edge	2Berlin	2Kassel		solid	->
+edge	2Bonn	2Berlin		dotted	->
+edge	2Bonn	2Koblenz		dotted	->
+edge	2Bonn	2Ulm		solid	->
+edge	2Ulm	2Bautzen		solid	->
+edge	2Ulm	2Koblenz		solid	->
+edge	Bautzen	Berlin		solid	->
+edge	Berlin	Kassel		solid	->
+edge	Bonn	Berlin		dotted	->
+edge	Bonn	Koblenz		dotted	->
+edge	Bonn	Ulm		solid	->
+edge	Ulm	Bautzen		solid	->
+edge	Ulm	Koblenz		solid	->
+graph	flow	LR
+node	1Bautzen	1Bautzen
+node	1Berlin	1Berlin
+node	1Bonn	1Bonn
+node	1Kassel	1Kassel
+node	1Koblenz	1Koblenz
+node	1Ulm	1Ulm
+node	2Bautzen	2Bautzen
+node	2Berlin	2Berlin
+node	2Bonn	2Bonn
+node	2Kassel	2Kassel
+node	2Koblenz	2Koblenz
+node	2Ulm	2Ulm
+node	Bautzen	Bautzen
+node	Berlin	Berlin
+node	Bonn	Bonn
+node	Kassel	Kassel
+node	Koblenz	Koblenz
+node	Ulm	Ulm

@@ -1,0 +1,12 @@
+edge	Bonn	Prag		solid	->
+edge	Hagen	Bonn		solid	->
+edge	Hamburg	Bonn		solid	->
+edge	Hanau	Bonn		solid	->
+edge	Hannover	Bonn		solid	->
+graph	flow	LR
+node	Bonn	Bonn
+node	Hagen	Hagen
+node	Hamburg	Hamburg
+node	Hanau	Hanau
+node	Hannover	Hannover
+node	Prag	Prag

@@ -1,0 +1,14 @@
+edge	Dachau	Berlin		solid	->
+edge	Dachau	Chemnitz		solid	->
+edge	Dachau	Frankfurt		solid	->
+edge	Dachau	Kiel		solid	->
+edge	Dachau	Ulm		solid	->
+edge	Dachau	Weimar		solid	->
+graph	flow	LR
+node	Berlin	Berlin
+node	Chemnitz	Chemnitz
+node	Dachau	Dachau
+node	Frankfurt	Frankfurt
+node	Kiel	Kiel
+node	Ulm	Ulm
+node	Weimar	Weimar

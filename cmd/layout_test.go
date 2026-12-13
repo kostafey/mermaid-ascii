@@ -20,6 +20,8 @@ func TestChooseLayout(t *testing.T) {
 		{"DOT ignores the environment", false, "", "classic", "auto", dotSrc, ""},
 		{"--from dot ignores it too", false, "", "classic", "dot", mermaid, ""},
 		{"DOT with the flag keeps it, to be refused", true, "classic", "", "auto", dotSrc, "classic"},
+		{"Graph::Easy's notation ignores the environment", false, "", "classic", "auto", "[ a ] -> [ b ]", ""},
+		{"--from graph-easy too", false, "", "classic", "graph-easy", mermaid, ""},
 	} {
 		if got := chooseLayout(tc.given, tc.flag, tc.env, tc.from, tc.input); got != tc.want {
 			t.Errorf("%s: %q, want %q", tc.name, got, tc.want)

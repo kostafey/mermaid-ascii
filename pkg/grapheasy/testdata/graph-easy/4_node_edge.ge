@@ -1,0 +1,8 @@
+edge	#3	B		solid	->
+edge	A	test		solid	--
+edge	test	#3		solid	--
+graph	flow	LR
+node	#3	 
+node	A	A
+node	B	B
+node	test	test

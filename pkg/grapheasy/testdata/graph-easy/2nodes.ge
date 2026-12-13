@@ -1,0 +1,4 @@
+edge	One	Two		thick	->
+graph	flow	LR
+node	One	One
+node	Two	Two

@@ -1,0 +1,11 @@
+The *.txt files here are Graph::Easy 0.76's t/in/*.txt, unchanged, and stay
+under Graph::Easy's licence (GPL 2.0 or later; see NOTICE). Each *.ge file
+lists what Graph::Easy itself reads from the .txt file next to it: the
+flow and label of the graph, the nodes, the edges with their label, line
+and ends, the groups with their label, parent and members, written by
+
+    GRAPH_EASY=/path/to/Graph-Easy-0.76 \
+      scripts/graph-easy-txt-lists.pl pkg/grapheasy/testdata/graph-easy/*.txt
+
+../parser.txt is the data section of Graph::Easy's t/parser.t.
+corpus_test.go says which files and cases are read otherwise, and why.

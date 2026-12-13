@@ -1,0 +1,13 @@
+edge	A	B		solid	->
+edge	C	D		solid	->
+edge	E	F		solid	->
+graph	flow	LR
+group	Center:	Center:		E,F
+group	Left:	Left:		A,B
+group	Right:	Right:		C,D
+node	A	A
+node	B	B
+node	C	C
+node	D	D
+node	E	E
+node	F	F

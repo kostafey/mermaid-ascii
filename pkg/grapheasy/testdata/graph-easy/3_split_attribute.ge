@@ -1,0 +1,4 @@
+graph	flow	LR
+node	u.0	Some
+node	u.1	Autosplit
+node	u.2	Node

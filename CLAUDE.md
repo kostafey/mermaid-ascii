@@ -6,7 +6,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 sequence diagrams and ER diagrams as Unicode box art or plain ASCII (`--ascii`).
 
 This is a fork (branch `gridlayout`) that adds a second graph layout, `easy`,
-translated from Perl's Graph::Easy 0.76, and DOT as a second input syntax.
+translated from Perl's Graph::Easy 0.76, and DOT and Graph::Easy's own
+notation as input syntaxes.
 `easy` is the CLI default; `--layout classic` is upstream's layout. Design and
 decisions: `docs/gridlayout/DESIGN.md` (also `ALGORITHM.md`, `SEAM.md`,
 `DIAGNOSTICS.md`). Upstream's web UI was removed in this fork.
@@ -24,6 +25,7 @@ A --> B' | go run . --ascii                # render from stdin; -f FILE also wor
 go run . -f x.mermaid --layout classic --coords   # overlay grid/drawing coords (classic debugging)
 go run . -f x.mermaid --layout classic -v         # debug logging from the classic layout
 go run . -f x.dot --verify --diagnostics json      # DOT; run the checker; diagnostics as JSON on stderr
+go run . -f x.txt --from graph-easy                # Graph::Easy's notation ([ A ] --> [ B ])
 go test ./pkg/gridlayout -run '^TestCases$/^crossing$' -v   # one easy-layout corpus graph
 UPDATE_GOLDEN=1 go test ./pkg/gridlayout ./pkg/dot  # rewrite easy-layout golden files, then review them
 scripts/determinism.sh                     # 20 runs over the corpora must give the same bytes
@@ -38,8 +40,8 @@ Pre-commit runs `go fmt`, `golangci-lint` and the unit tests. `make` builds
 `main.go` → `cmd/root.go` reads the input, builds a `diagram.Config` from
 flags, and calls `render.Run`, which returns a `Report` (output, size,
 diagnostics, exit code); the CLI only prints it. `render.Run` detects the syntax
-(`--from auto`: DOT or Mermaid by the first non-comment line), sends DOT and
-Mermaid flowcharts with `Layout == "easy"` to the easy path (`render/easy.go`),
+(`--from auto`: DOT, Graph::Easy or Mermaid by the first non-comment line),
+sends DOT, Graph::Easy and Mermaid flowcharts with `Layout == "easy"` to the easy path (`render/easy.go`),
 and everything else to the upstream path below (`RenderDiagramWithStatus`).
 
 `pkg/render` is the dispatch layer:
@@ -100,6 +102,10 @@ The fork's packages:
   `--verify`.
 - **`pkg/dot`**: hand-written lexer and recursive-descent parser for a DOT
   subset into `Model`; unsupported input is a `syntax` error with `fixes`.
+- **`pkg/grapheasy`**: Graph::Easy's own notation into `Model`, read by
+  fragments in the order of Graph::Easy's `Parser.pm` (DESIGN.md §9.4);
+  `edge.go` lists edge readings in Perl's backtracking order, as Go's
+  regexp has no back references.
 
 Rules for the fork's code: deterministic output (never decide anything by
 ranging over a map; `maprange_test.go` checks), never drop an edge or label
@@ -149,6 +155,11 @@ The easy layout is tested on corpora, each graph through layout + checker
   (`pkg/dot/same_test.go`). A `%% max-width: N` line sets the width.
 - `pkg/dot/testdata/graph-easy/`: Graph::Easy's `t/in/dot`, compared with what
   Graph::Easy reads (`.ge` lists from `scripts/graph-easy-dot-lists.pl`).
+- `pkg/grapheasy/testdata/graph-easy/`: Graph::Easy's `t/in/*.txt` read
+  natively, compared with `.ge` lists from `scripts/graph-easy-txt-lists.pl`
+  and drawn through the checker; `testdata/parser.txt` holds the cases of
+  `t/parser.t`. Files rejected or read otherwise are listed with a reason in
+  `corpus_test.go`.
 - `TestRandom*`: generated graphs with fixed seeds; thresholds on unrouted
   edges and kept hints.
 

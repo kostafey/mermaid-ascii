@@ -1,0 +1,11 @@
+edge	Berlin	Frankfurt		solid	->
+edge	Bonn	Berlin		solid	->
+edge	Bonn	Ulm		solid	->
+edge	Frankfurt	Hagen		solid	->
+graph	flow	LR
+group	test:	test:		Berlin,Bonn,Frankfurt,Hagen
+node	Berlin	Berlin
+node	Bonn	Bonn
+node	Frankfurt	Frankfurt
+node	Hagen	Hagen
+node	Ulm	Ulm

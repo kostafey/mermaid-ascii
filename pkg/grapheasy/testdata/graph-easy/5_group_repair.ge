@@ -1,0 +1,12 @@
+edge	Check	Backend		solid	->
+edge	Database	Backend		solid	->
+edge	Proxy	Check		solid	->
+edge	Proxy	Database		solid	->
+edge	Proxy	Server		solid	->
+graph	flow	LR
+group	DMZ:	DMZ:		Backend,Database,Proxy,Server
+node	Backend	Backend
+node	Check	Check
+node	Database	Database
+node	Proxy	Proxy
+node	Server	Server

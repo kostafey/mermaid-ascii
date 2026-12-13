@@ -1,0 +1,5 @@
+edge	Zugspitze	Wasserkuppe		solid	->
+graph	flow	LR
+group	Bergtour:	Bergtour:		Wasserkuppe,Zugspitze
+node	Wasserkuppe	Wasserkuppe
+node	Zugspitze	Zugspitze

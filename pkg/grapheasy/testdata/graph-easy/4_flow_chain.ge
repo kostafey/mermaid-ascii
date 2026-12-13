@@ -1,0 +1,8 @@
+edge	Bonn	Berlin		solid	->
+edge	Bonn	Cottbus		solid	->
+edge	Cottbus	Ulm		solid	->
+graph	flow	LR
+node	Berlin	Berlin
+node	Bonn	Bonn
+node	Cottbus	Cottbus
+node	Ulm	Ulm

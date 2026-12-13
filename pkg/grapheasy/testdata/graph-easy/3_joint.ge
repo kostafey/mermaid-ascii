@@ -1,0 +1,6 @@
+edge	Mannheim	Weimar		solid	->
+edge	Potsdam	Weimar		solid	->
+graph	flow	LR
+node	Mannheim	Mannheim
+node	Potsdam	Potsdam
+node	Weimar	Weimar

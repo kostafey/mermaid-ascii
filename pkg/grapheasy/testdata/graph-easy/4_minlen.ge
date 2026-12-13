@@ -1,0 +1,8 @@
+edge	Berlin	Cottbus		solid	->
+edge	Berlin	Leipzig		solid	->
+edge	Berlin	Potsdam		solid	->
+graph	flow	LR
+node	Berlin	Berlin
+node	Cottbus	Cottbus
+node	Leipzig	Leipzig
+node	Potsdam	Potsdam

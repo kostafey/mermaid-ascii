@@ -1,0 +1,5 @@
+graph	flow	LR
+node	AB.0	A
+node	AB.1	B
+node	CD.0	C
+node	CD.1	D

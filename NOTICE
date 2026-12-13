@@ -31,8 +31,9 @@ Graph::Easy
 
 The layout in pkg/gridlayout/ is a translation into Go of the layout of
 Graph::Easy 0.76, mainly lib/Graph/Easy/Layout.pm, lib/Graph/Easy/Layout/
-and lib/Graph/Easy/Edge/Cell.pm. Each translated file names the Perl
-modules it comes from. Test data taken from Graph::Easy's t/ directory says
+and lib/Graph/Easy/Edge/Cell.pm; the reader of Graph::Easy's notation in
+pkg/grapheasy/ follows lib/Graph/Easy/Parser.pm and Attributes.pm. Each
+translated file names the Perl modules it comes from. Test data taken from Graph::Easy's t/ directory says
 so where it is kept and stays under Graph::Easy's licence.
 
     Graph::Easy 0.76, released 2016-06-06

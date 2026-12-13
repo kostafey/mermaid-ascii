@@ -1,0 +1,4 @@
+edge	Frankfurt Oder\\n Flughafen-Terminal	Small city near a beautiful river	Drive a car to the destination	solid	->
+graph	flow	LR
+node	Frankfurt Oder\\n Flughafen-Terminal	Frankfurt Oder\\n Flughafen-Terminal
+node	Small city near a beautiful river	Small city near a beautiful river

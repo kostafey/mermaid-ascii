@@ -1,0 +1,6 @@
+edge	Group #0	Group #1		solid	->
+edge	Group #1	Group #3		solid	->
+graph	flow	LR
+group	Group #0			
+group	Group #1			
+group	Group #3			
