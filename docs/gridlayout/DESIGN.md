@@ -866,7 +866,10 @@ runs for the easy layout.
   `t/path.t` (ALGORITHM.md §14).
 - Determinism: the no-map-range test (§2.1), and every corpus graph laid
   out twice in one test with byte comparison; the 20-run check of task §8
-  is a script.
+  is `scripts/determinism.sh [RUNS]`: 201 Mermaid and DOT files of the
+  corpora, each drawn in Unicode, in ASCII and at `--max-width 80` with
+  the JSON diagnostics, by a new process every run (about 100 seconds
+  for 20 runs).
 - Corpus 1 (task §6): Graph::Easy's `t/in/*.txt` converted to Mermaid by
   `scripts/graph-easy-to-mermaid.pl`, which reads each graph with
   Graph::Easy itself, into `pkg/gridlayout/testdata/graph-easy/`: 128
