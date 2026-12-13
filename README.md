@@ -113,29 +113,36 @@ $ printf 'graph LR\n  A --> A\n  A -->|x| A\n  A -->|y| A\n  A -->|z| A\n' | mer
 
 ## Installation
 
-You can download the binary from Github releases:
+Every push to the `gridlayout` branch is tested and built by GitHub Actions
+(`.github/workflows/gridlayout-build.yaml`), and the binaries replace those
+of the release
+[`gridlayout-latest`](https://github.com/kostafey/mermaid-ascii/releases/tag/gridlayout-latest),
+so the URL stays the same:
 
 ```bash
-# Get the latest release
-$ curl -s https://api.github.com/repos/AlexanderGrooff/mermaid-ascii/releases/latest | grep "browser_download_url.*mermaid-ascii" | grep "$(uname)_$(uname -m)" | cut -d: -f2,3 | tr -d \" | wget -qi -
-# Unzip it
-$ tar xvzf mermaid-ascii_*.tar.gz
+# Linux and macOS; on 64-bit ARM Linux, where uname -m says aarch64, write arm64
+$ curl -LO "https://github.com/kostafey/mermaid-ascii/releases/download/gridlayout-latest/mermaid-ascii_$(uname)_$(uname -m).tar.gz"
+$ tar xzf mermaid-ascii_*.tar.gz
 $ ./mermaid-ascii --help
 ```
 
-You can also build it yourself:
+On Windows, take `mermaid-ascii_Windows_x86_64.zip` from the same release.
+
+You can also build it yourself, with Go 1.21 or later:
 
 ```bash
-$ git clone
+$ git clone -b gridlayout https://github.com/kostafey/mermaid-ascii
 $ cd mermaid-ascii
-$ go build
-$ mermaid-ascii --help
+$ go build        # ./mermaid-ascii; go install . puts it into ~/go/bin
+$ ./mermaid-ascii --help
 ```
 
-Or using Nix:
+`go install github.com/...@latest` does not work for the fork: its module
+path is still upstream's.
+
+Or using Nix, in the same clone:
+
 ```bash
-$ git clone
-$ cd mermaid-ascii
 $ nix build
 $ ./result/bin/mermaid-ascii --help
 ```

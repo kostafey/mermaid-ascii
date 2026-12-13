@@ -1,0 +1,66 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+#
+# The fork's build: on every push to the gridlayout branch, test, build the
+# binaries with goreleaser and publish them as the release gridlayout-latest,
+# replacing the previous one, so that a binary of the branch's head can
+# always be downloaded under the same URL. The Nix build runs alongside, as
+# upstream's test workflow does for master.
+
+name: gridlayout build
+
+on:
+  push:
+    branches:
+      - gridlayout
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# One run at a time, in order: a run stopped between deleting the release
+# and creating it again would leave no release.
+concurrency:
+  group: gridlayout-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v6
+        with:
+          go-version: stable
+          cache: true
+      - name: Vet and test
+        run: |
+          test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
+          go vet ./...
+          go test ./...
+      - name: Build the binaries
+        uses: goreleaser/goreleaser-action@v6
+        with:
+          distribution: goreleaser
+          version: latest
+          args: release --snapshot --clean
+      - name: Publish them as gridlayout-latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=gridlayout-latest
+          gh release delete "$tag" --cleanup-tag --yes || true
+          gh release create "$tag" dist/*.tar.gz dist/*.zip dist/*checksums.txt \
+            --target "$GITHUB_SHA" --latest \
+            --title "gridlayout $(git rev-parse --short HEAD)" \
+            --notes "Built from ${GITHUB_SHA} on the gridlayout branch by .github/workflows/gridlayout-build.yaml; replaced on every push."
+
+  nix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install Nix
+        uses: DeterminateSystems/nix-installer-action@v21
+      - name: Build the default package
+        run: nix build
