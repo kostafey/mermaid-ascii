@@ -633,16 +633,33 @@ text lines on stderr, or one JSON object with `--diagnostics json` (task
 | `width` | warning | §7 |
 | `timeout` | error (exit 4) | §8 below |
 | `internal` | error (exit 2) | a recovered panic |
+| `verify` | error (exit 2) | `--verify`: the checker finds the drawing wrong |
+| `classic` | error (exit 1) | any error of the classic layout or of the sequence and ER renderers |
 
 `fixes` are generated only where the engine knows a cause: for an
 unroutable edge next to a self-loop `remove-self-loop:<node>`, for a dense
 node `split-diagram`, for a label without a straight piece
 `drop-edge-label:<edge>`, for width `shorten-label:<node>`.
 
+As built: `docs/gridlayout/DIAGNOSTICS.md` is the reference for the
+codes, the fixes and both output forms. `render.Run` is the one entry
+point of the CLI: it picks the syntax and the layout, returns a `Report`
+(the output, its size, the diagnostics, the exit code), and the CLI only
+prints it. The classic layout and the sequence and ER renderers go
+through it unchanged, an error being exit 1 with code `classic`; their
+`--max-width` notes became a `width-step` info and a `width` warning.
+`ignored-statement` also covers `click`, `direction`, `accTitle` and
+`accDescr`. A DOT file needs no `--layout`: a default from
+`MERMAID_ASCII_LAYOUT` applies to Mermaid only, and only `--layout
+classic` given with DOT is refused.
+
 **Timeout:** `Place` takes a deadline (`--timeout S`, default 10). The run
 loop and the A* loop check it every 1024 steps; when it passes, `Place`
 stops, reports `timeout`, and returns what it has (exit 4, the partial
-drawing only with `--partial`). A count-based step limit inside A* (as
+drawing only with `--partial`). As built, the deadline is a field of
+`gridlayout.Easy`; once it has passed every trace fails at once, nothing
+backtracks, and the edges left are counted in the one `timeout`
+diagnostic rather than each reported as `edge-unroutable`. A count-based step limit inside A* (as
 Graph::Easy's 2,000,000) stays as a second guard.
 
 ## 9. DOT subset (`pkg/dot`)

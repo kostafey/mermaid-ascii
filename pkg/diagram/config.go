@@ -1,6 +1,9 @@
 package diagram
 
-import "fmt"
+import (
+	"fmt"
+	"time"
+)
 
 // Config holds configuration for diagram rendering.
 // This replaces global variables and makes the rendering functions testable and thread-safe.
@@ -25,14 +28,30 @@ type Config struct {
 	// PaddingBetweenY is the vertical space between nodes in graphs
 	PaddingBetweenY int
 
+	// PaddingYDefault says PaddingBetweenY was not given: the easy layout
+	// then uses its own default, Graph::Easy's 3.
+	PaddingYDefault bool
+
 	// GraphDirection is the direction of graph layout ("LR" or "TD")
 	GraphDirection string
 
 	// MaxWidth limits graph output width; zero disables fitting.
 	MaxWidth int
 
-	// Layout names the graph layout: "classic" (or "" for the default).
+	// Layout names the graph layout: "classic" (or "" for the default) or
+	// "easy".
 	Layout string
+
+	// From names the syntax of the input: "mermaid", "dot", or "auto" (or
+	// "" for it): decided by the first line that is not blank or a comment.
+	From string
+
+	// Timeout stops the easy layout; zero for none.
+	Timeout time.Duration
+
+	// Verify runs the checker over an easy drawing and reports what it
+	// finds.
+	Verify bool
 
 	// StyleType determines output format for graph diagrams ("cli" or "html")
 	// This controls whether graphs use colored output (html) or plain text (cli)
@@ -169,8 +188,14 @@ func (c *Config) Validate() error {
 	if c.MaxWidth < 0 {
 		return &ConfigError{Field: "MaxWidth", Value: c.MaxWidth, Message: "must be positive or zero to disable"}
 	}
-	if c.Layout != "" && c.Layout != "classic" {
-		return &ConfigError{Field: "Layout", Value: c.Layout, Message: "must be \"classic\""}
+	if c.Layout != "" && c.Layout != "classic" && c.Layout != "easy" {
+		return &ConfigError{Field: "Layout", Value: c.Layout, Message: "must be \"classic\" or \"easy\""}
+	}
+	if c.From != "" && c.From != "auto" && c.From != "mermaid" && c.From != "dot" {
+		return &ConfigError{Field: "From", Value: c.From, Message: "must be \"auto\", \"mermaid\" or \"dot\""}
+	}
+	if c.Timeout < 0 {
+		return &ConfigError{Field: "Timeout", Value: c.Timeout, Message: "must be positive or zero for none"}
 	}
 	if c.StyleType != "cli" && c.StyleType != "html" {
 		return &ConfigError{Field: "StyleType", Value: c.StyleType, Message: "must be \"cli\" or \"html\""}

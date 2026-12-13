@@ -132,7 +132,7 @@ const freeRing = 2
 // size. Edges between two direct members are routed here; edges that
 // reach into a child block count for placement only and are routed at the
 // end, across the frames, by layoutGroups.
-func layoutLevel(m graphmodel.Model, tree []groupInfo, in []int, gi int) levelContent {
+func layoutLevel(m graphmodel.Model, tree []groupInfo, in []int, gi int, cancel func() bool) levelContent {
 	var members, children []int
 	if gi < 0 {
 		for n, x := range in {
@@ -150,7 +150,7 @@ func layoutLevel(m graphmodel.Model, tree []groupInfo, in []int, gi int) levelCo
 	}
 	blocks := make([]levelContent, len(children))
 	for k, c := range children {
-		blocks[k] = layoutLevel(m, tree, in, c)
+		blocks[k] = layoutLevel(m, tree, in, c, cancel)
 	}
 
 	// The level as a model: members, then one node per child block.
@@ -196,6 +196,7 @@ func layoutLevel(m graphmodel.Model, tree []groupInfo, in []int, gi int) levelCo
 	}
 
 	g := newEngine(sub)
+	g.cancel = cancel
 	seen := map[int]bool{} // lookup only: global edges in this level
 	for _, e := range global {
 		seen[e] = true
@@ -281,11 +282,12 @@ func (g *engine) placeRow() {
 // layoutGroups lays out a model with groups: every level inside out, then
 // one engine for the whole graph holding every node, frame and path, in
 // which the edges into and out of groups are routed in index order.
-func layoutGroups(m graphmodel.Model) *engine {
+func layoutGroups(m graphmodel.Model, cancel func() bool) *engine {
 	tree, in := groupTree(m)
-	content := layoutLevel(m, tree, in, -1)
+	content := layoutLevel(m, tree, in, -1, cancel)
 
 	g := newEngine(m)
+	g.cancel = cancel
 	g.groups, g.nodeGroup = tree, in
 	g.guard = true
 	g.run.failed = make([]error, len(g.edges))
@@ -330,7 +332,7 @@ func layoutGroups(m graphmodel.Model) *engine {
 	}
 	for e := range g.edges {
 		if g.edges[e].path == nil && g.run.failed[e] == nil {
-			g.run.failed[e] = g.trace(e)
+			g.run.failed[e] = g.traceInTime(e)
 		}
 	}
 	g.repair()
@@ -346,7 +348,7 @@ const maxRepairs = 16
 // when either fails, both stay as they were (DESIGN.md §5).
 func (g *engine) repair() {
 	for e := range g.edges {
-		if g.edges[e].path != nil {
+		if g.edges[e].path != nil || g.stopped() {
 			continue
 		}
 		for _, f := range g.blockers(e) {

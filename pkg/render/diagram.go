@@ -86,6 +86,15 @@ func (gd *GraphDiagram) Render(config *diagram.Config) (string, error) {
 	if config == nil {
 		config = diagram.DefaultConfig()
 	}
+	if config.Layout == "easy" {
+		r := layoutEasy(*gd.model, nil, config)
+		gd.widthStatus = WidthStatus{Requested: config.MaxWidth > 0, Limit: config.MaxWidth, Width: r.Width}
+		gd.widthStatus.Met = !gd.widthStatus.Requested || r.Width <= config.MaxWidth
+		if r.Exit != ExitOK {
+			return "", fmt.Errorf("%s", strings.TrimSpace(r.Text()))
+		}
+		return r.Output + "\n", nil
+	}
 	layout, err := graphLayout(config.Layout)
 	if err != nil {
 		return "", err

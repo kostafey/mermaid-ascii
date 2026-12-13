@@ -6,6 +6,7 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/AlexanderGrooff/mermaid-ascii/pkg/diagram"
 	"github.com/AlexanderGrooff/mermaid-ascii/pkg/render"
@@ -23,6 +24,15 @@ var paddingBetweenY = 5
 var graphDirection = "LR"
 var useAscii = false
 var maxWidth string
+var layoutName string
+var fromSyntax = "auto"
+var diagnosticsFormat = "text"
+var partial bool
+var timeoutSeconds = 10.0
+var verifyDrawing bool
+
+// layoutEnv names the environment variable that sets the default layout.
+const layoutEnv = "MERMAID_ASCII_LAYOUT"
 
 // rootCmd represents the base command when called without any subcommands
 var rootCmd = &cobra.Command{
@@ -72,19 +82,46 @@ var rootCmd = &cobra.Command{
 		if err != nil {
 			log.Fatal(err)
 		}
+		config.Layout = chooseLayout(cmd.Flags().Changed("layout"), layoutName, os.Getenv(layoutEnv), fromSyntax, string(mermaid))
+		config.From = fromSyntax
+		config.Timeout = time.Duration(timeoutSeconds * float64(time.Second))
+		config.Verify = verifyDrawing
+		config.PaddingYDefault = !cmd.Flags().Changed("paddingY")
+		if err := config.Validate(); err != nil {
+			log.Fatalf("Invalid configuration: %v", err)
+		}
+		if diagnosticsFormat != "text" && diagnosticsFormat != "json" {
+			log.Fatalf("invalid --diagnostics %q: use text or json", diagnosticsFormat)
+		}
 
 		// Render diagram (automatically detects type)
-		output, widthStatus, err := render.RenderDiagramWithStatus(string(mermaid), config)
-		if err != nil {
-			log.Fatal(err)
+		report := render.Run(string(mermaid), config)
+		if diagnosticsFormat == "json" {
+			fmt.Fprintf(os.Stderr, "%s\n", report.JSON())
+		} else {
+			fmt.Fprint(os.Stderr, report.Text())
 		}
-		fmt.Print(output)
-		if widthStatus.Requested && widthStatus.Compacted && widthStatus.Met {
-			fmt.Fprintf(os.Stderr, "note: graph exceeded --max-width %d; used compact spacing (%d columns)\n", widthStatus.Limit, widthStatus.Width)
-		} else if widthStatus.Requested && !widthStatus.Met {
-			fmt.Fprintf(os.Stderr, "warning: graph is %d columns wide; it could not fit --max-width %d even with compact spacing\n", widthStatus.Width, widthStatus.Limit)
+		if report.Exit == render.ExitOK || report.Exit == render.ExitIncomplete && partial {
+			fmt.Print(report.Output)
+		}
+		if report.Exit != render.ExitOK {
+			os.Exit(report.Exit)
 		}
 	},
+}
+
+// chooseLayout is the layout to use: --layout when given, else the
+// environment's default, else classic. DOT is drawn only by the easy
+// layout, so a default does not apply to it; --layout classic with DOT is
+// refused by the renderer.
+func chooseLayout(given bool, flag, env, from, input string) string {
+	if given {
+		return flag
+	}
+	if from == "dot" || (from == "auto" || from == "") && render.DetectSyntax(input) == "dot" {
+		return ""
+	}
+	return env
 }
 
 // Execute adds all child commands to the root command and sets flags appropriately.
@@ -131,6 +168,12 @@ func init() {
 	rootCmd.PersistentFlags().IntVarP(&paddingBetweenY, "paddingY", "y", paddingBetweenY, "Vertical space between nodes")
 	rootCmd.PersistentFlags().IntVarP(&boxBorderPadding, "borderPadding", "p", boxBorderPadding, "Padding between text and border")
 	rootCmd.PersistentFlags().StringVar(&maxWidth, "max-width", "", "Maximum graph width in terminal columns (positive number or auto)")
+	rootCmd.PersistentFlags().StringVar(&layoutName, "layout", "", "Graph layout: classic or easy (default $"+layoutEnv+", else classic; DOT is always easy)")
+	rootCmd.PersistentFlags().StringVar(&fromSyntax, "from", fromSyntax, "Input syntax: mermaid, dot or auto")
+	rootCmd.PersistentFlags().StringVar(&diagnosticsFormat, "diagnostics", diagnosticsFormat, "Diagnostics on stderr: text, one per line, or json, one object")
+	rootCmd.PersistentFlags().BoolVar(&partial, "partial", false, "Print the drawing even when an edge or label is missing from it (exit 4)")
+	rootCmd.PersistentFlags().Float64Var(&timeoutSeconds, "timeout", timeoutSeconds, "Seconds the easy layout may take, 0 for no limit")
+	rootCmd.PersistentFlags().BoolVar(&verifyDrawing, "verify", false, "Check the easy layout's drawing and report what is wrong in it (exit 2)")
 
 	// Cobra also supports local flags, which will only run
 	// when this action is called directly.

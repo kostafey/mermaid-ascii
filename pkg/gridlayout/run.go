@@ -50,10 +50,33 @@ func (g *engine) runQueueBudget(budget int) {
 		failed:    make([]error, len(g.edges)),
 	}
 	for i := range g.queue {
-		if !g.exec(i) {
+		if !g.exec(i) && !g.stopped() {
 			g.backtrack(i)
 		}
 	}
+}
+
+// stopped reports whether the layout was cancelled (Easy.Deadline).
+func (g *engine) stopped() bool { return g.cancel != nil && g.cancel() }
+
+// traceInTime is trace, unless the layout was cancelled.
+func (g *engine) traceInTime(e int) error {
+	if g.stopped() {
+		return errCancelled
+	}
+	return g.trace(e)
+}
+
+// cancelled counts the edges left without a path because the layout was
+// cancelled.
+func (g *engine) cancelled() int {
+	n := 0
+	for i, e := range g.edges {
+		if e.path == nil && g.run.failed[i] == errCancelled {
+			n++
+		}
+	}
+	return n
 }
 
 // exec runs action i and reports, for a trace, whether the edge routed.
@@ -73,7 +96,7 @@ func (g *engine) exec(i int) bool {
 	if !g.nodes[e.from].placed {
 		g.placeNode(i, e.from, -1)
 	}
-	err := g.trace(a.edge)
+	err := g.traceInTime(a.edge)
 	g.run.failed[a.edge] = err
 	g.run.routed[i] = err == nil
 	return err == nil
@@ -161,6 +184,9 @@ func (g *engine) diagnostics() []graphmodel.Diagnostic {
 			continue
 		}
 		why := g.run.failed[i]
+		if why == errCancelled {
+			continue // counted in the timeout diagnostic
+		}
 		if why == nil {
 			why = errExhausted
 		}
@@ -172,9 +198,47 @@ func (g *engine) diagnostics() []graphmodel.Diagnostic {
 				Line: me.Line,
 			},
 			Message: fmt.Sprintf("edge %s -> %s cannot be routed: %v", g.m.Nodes[me.From].ID, g.m.Nodes[me.To].ID, why),
+			Fixes:   g.routeFixes(i),
 		})
 	}
 	return out
+}
+
+// denseNode is the number of edge ends at a node from which splitting the
+// diagram is suggested for an edge at it that cannot be routed.
+const denseNode = 5
+
+// routeFixes are the changes to the source suggested for edge e, which
+// cannot be routed: dropping the label of a self-loop, which may then go
+// only above or below its node; removing another self-loop at an end,
+// which takes two of its sides; splitting the diagram when an end has many
+// edges.
+func (g *engine) routeFixes(e int) []string {
+	ed := g.edges[e]
+	var fixes []string
+	ends := []int{ed.from}
+	if ed.to != ed.from {
+		ends = append(ends, ed.to)
+	} else if g.m.Edges[e].Label != "" {
+		fixes = append(fixes, "drop-edge-label:"+g.m.Nodes[ed.from].ID+"->"+g.m.Nodes[ed.to].ID)
+	}
+	dense := false
+	for _, n := range ends {
+		loop := false
+		for _, i := range g.incident[n] {
+			if i != e && g.edges[i].from == n && g.edges[i].to == n {
+				loop = true
+			}
+		}
+		if loop {
+			fixes = append(fixes, "remove-self-loop:"+g.m.Nodes[n].ID)
+		}
+		dense = dense || len(g.incident[n]) >= denseNode
+	}
+	if dense {
+		fixes = append(fixes, "split-diagram")
+	}
+	return fixes
 }
 
 // layoutGrid runs the phases up to routing: sizes, ranks, chains, the

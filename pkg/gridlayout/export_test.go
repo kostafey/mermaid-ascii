@@ -8,7 +8,7 @@ import "github.com/AlexanderGrooff/mermaid-ascii/pkg/graphmodel"
 // shape the squeeze relies on, on both axes: when it has not, the squeeze
 // leaves an axis as it was, which the checker cannot see.
 func Squeezes(m graphmodel.Model, o graphmodel.Options) bool {
-	p := layout(m).size(o)
+	p := layout(m, nil).size(o)
 	q, ok := squeezeAxis(m, p, true, max(o.PaddingX, 1), max(o.PaddingY, 1))
 	if !ok {
 		return false

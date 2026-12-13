@@ -6,8 +6,10 @@
 package gridlayout
 
 import (
+	"fmt"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/AlexanderGrooff/mermaid-ascii/pkg/graphmodel"
 	"github.com/AlexanderGrooff/mermaid-ascii/pkg/gridlayout/internal/cells"
@@ -580,7 +582,11 @@ func loopCells(p piece, cols, rows *axis, lines []string, lw int) (core []Coord,
 }
 
 // Easy is the "easy" layout: Graph::Easy's, translated (package doc).
-type Easy struct{}
+type Easy struct {
+	// Deadline, when set, stops the layout: what is not routed by then
+	// stays unrouted, with one "timeout" diagnostic (DESIGN.md §8).
+	Deadline time.Time
+}
 
 var _ graphmodel.Layout = Easy{}
 
@@ -588,17 +594,34 @@ var _ graphmodel.Layout = Easy{}
 // diagnostics: an edge that cannot be routed or a label that cannot be
 // placed is reported, never dropped silently. An unrouted edge has no
 // cells in the placement.
-func (Easy) Place(m graphmodel.Model, o graphmodel.Options) (graphmodel.Placed, []graphmodel.Diagnostic) {
-	g := layout(m)
-	return compact(m, g.size(o), o), g.diagnostics()
+func (l Easy) Place(m graphmodel.Model, o graphmodel.Options) (graphmodel.Placed, []graphmodel.Diagnostic) {
+	late := false
+	cancel := func() bool {
+		if !late && !l.Deadline.IsZero() && !time.Now().Before(l.Deadline) {
+			late = true
+		}
+		return late
+	}
+	g := layout(m, cancel)
+	diags := g.diagnostics()
+	if late {
+		diags = append(diags, graphmodel.Diagnostic{
+			Severity: graphmodel.Error,
+			Code:     "timeout",
+			Message:  fmt.Sprintf("the layout did not finish in time; %d edges are not routed", g.cancelled()),
+			Fixes:    []string{"split-diagram"},
+		})
+	}
+	return compact(m, g.size(o), o), diags
 }
 
-// layout lays m out on the grid.
-func layout(m graphmodel.Model) *engine {
+// layout lays m out on the grid; cancel, when it reports true, stops it.
+func layout(m graphmodel.Model, cancel func() bool) *engine {
 	if len(m.Groups) > 0 {
-		return layoutGroups(m)
+		return layoutGroups(m, cancel)
 	}
 	g := newEngine(m)
+	g.cancel = cancel
 	g.layoutGrid()
 	return g
 }

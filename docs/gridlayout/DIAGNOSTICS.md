@@ -1,0 +1,90 @@
+# Diagnostics and exit codes
+
+What `mermaid-ascii` reports about a diagram besides drawing it (task §5.5,
+DESIGN.md §8). The `code` values and the fix names below are stable: a
+program reading them may rely on them. A new one may be added; one is not
+renamed or given another meaning.
+
+## Where they go
+
+Diagnostics go to stderr, the drawing to stdout.
+
+- By default, one line each:
+
+  ```
+  error: edge-unroutable: line 13: edge D -> D cannot be routed: no path (fixes: drop-edge-label:D->D)
+  info: ignored-attribute: line 4: edge attribute color is ignored
+  ```
+
+  `severity: code: [line N: ]message[ (fixes: a, b)]`.
+
+- With `--diagnostics json`, one JSON object on one line, and nothing else
+  on stderr:
+
+  ```json
+  {"ok": false, "width": 29, "height": 37,
+   "diagnostics": [
+     {"severity": "error", "code": "edge-unroutable",
+      "subject": {"edge": "D->D", "line": 13},
+      "message": "edge D -> D cannot be routed: no path",
+      "fixes": ["drop-edge-label:D->D"]}]}
+  ```
+
+  `ok` is true exactly when the exit code is 0. `width` and `height` are
+  the drawing's, title included, also when it is withheld (exit 4 without
+  `--partial`); 0 when nothing was drawn. `subject` holds whichever of
+  `node`, `edge` (`From->To` by node id), `group` and `line` (1-based, in
+  the file as given, frontmatter included) apply, and may be empty.
+  `fixes` is always a list, maybe empty.
+
+## Exit codes
+
+| Code | Meaning | stdout |
+|---|---|---|
+| 0 | drawn; warnings and infos allowed | the drawing |
+| 1 | the source cannot be read (`syntax`, `classic`) | nothing |
+| 2 | a fault of the program (`internal`, `verify`) | nothing |
+| 3 | read, but not laid out (`rejected`) | nothing |
+| 4 | laid out with something missing (`edge-unroutable`, `label-unplaced`, `timeout`) | the partial drawing with `--partial`, else nothing |
+
+With the classic layout and for sequence and ER diagrams the codes are
+upstream's: 0, or 1 with a `classic` error.
+
+## Codes
+
+| Code | Severity | Exit | When |
+|---|---|---|---|
+| `syntax` | error | 1 | DOT that does not parse, or uses what the subset rejects (ports, records, HTML labels; DESIGN.md §9.2); a Mermaid line that is neither an edge nor a node (`A B C`); a Mermaid parser error. `line` is set where known. |
+| `classic` | error | 1 | Any error of the classic layout or of the sequence and ER renderers, with upstream's message. |
+| `rejected` | error | 3 | DOT with `--layout classic` (DOT is drawn only by the easy layout); a graph without nodes. |
+| `too-many-nodes` | warning | | More than 40 nodes. |
+| `ignored-statement` | info | | A Mermaid `class`, `style`, `linkStyle`, `click`, `direction`, `accTitle` or `accDescr` line: the easy layout does not draw it. |
+| `ignored-attribute` | info | | A DOT attribute outside the subset, once per name and kind (graph, node, edge). |
+| `number-split` | warning | | A DOT numeral running into letters, `123abc`, read as two ids, as Graphviz does. |
+| `node-in-two-clusters` | warning | | A DOT node mentioned in two clusters, neither inside the other: it stays in the first. |
+| `edge-unroutable` | error | 4 | The layout found no path for an edge; the edge is not drawn. `subject.edge` names it. |
+| `label-unplaced` | error | 4 | An edge's path has no straight piece for its label; the edge is drawn, its label is not. |
+| `timeout` | error | 4 | The easy layout did not finish within `--timeout` seconds (default 10); the edges not routed by then are counted in the message, not reported one by one. |
+| `width-step` | info | | A step taken to fit `--max-width` (classic: compact spacing). |
+| `width` | warning | | The drawing is wider than `--max-width`. |
+| `verify` | error | 2 | With `--verify`, the checker (`pkg/gridlayout/verify`) finds the drawing wrong: a fault of the layout. What it finds about an edge or label already reported is left out. |
+| `internal` | error | 2 | A panic, recovered. |
+
+## Fixes
+
+A fix names a change to the source that the program has reason to think
+helps. `<node>` is a node id, `<edge>` is `From->To`.
+
+| Fix | Suggested with | Change |
+|---|---|---|
+| `split-diagram` | `edge-unroutable` at a node with five or more edges, `too-many-nodes`, `timeout` | draw the diagram as several |
+| `remove-self-loop:<node>` | `edge-unroutable` at a node that also has a self-loop | drop that self-loop, which takes two sides of the node |
+| `drop-edge-label:<edge>` | `label-unplaced`; `edge-unroutable` of a labelled self-loop, which may go only above or below its node | drop the label |
+| `layout:easy` | `rejected` for DOT with `--layout classic` | use `--layout easy`, or none |
+| `close-brace`, `close-bracket`, `close-quote`, `close-comment` | DOT `syntax` | close what is open |
+| `plain-label` | DOT `syntax`: an HTML label `<...>` | write the label as a quoted string |
+| `plain-label:<node>` | DOT `syntax`: record fields in a label | write the label without `\|` and `{}` |
+| `drop-port:<node>` | DOT `syntax`: a port `a:p` | name the node alone |
+| `quote-id`, `quote-id:<id>` | DOT `syntax`: an id that needs quotes | quote it |
+| `use-edge-op:--`, `use-edge-op:->` | DOT `syntax`: the other kind of edge for the graph | use this one |
+| `use-digraph`, `use-graph` | DOT `syntax`: the same | change the graph's kind instead |
