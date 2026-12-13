@@ -596,7 +596,11 @@ invisible edge elsewhere is hidden and still counts for placement. The
 - **Beside:** B's candidates are only the two cells at distance 2 from A on
   the cross axis, the side given by an `Order` if any, else after A.
 - **Order:** among nodes of one rank, a candidate that puts a node on the
-  wrong side of an already placed one is dropped.
+  wrong side of an already placed one is dropped, and so is one that
+  leaves too little room between them for the members listed between
+  and not placed yet (each its size across the flow and a free cell):
+  otherwise the first two placed of `{ rank=same; a; b; c }` could take
+  neighbouring cells, and the third would find no place between.
 - A hint that cannot be met (conflicting hints, a cycle that forces a
   member onto another rank, no free candidate) is dropped for that node
   with a `hint-ignored` warning, and placement goes on without it.
@@ -608,7 +612,10 @@ As built (`hints.go`):
   the cells that break it are dropped, and cells on the node's rank
   are added after the usual ones, from the member placed, two cells at a
   time either way across the flow. When no candidate keeps the hints,
-  the node is placed as if it had none.
+  those that keep the node's rank count, the order across it (beside,
+  order) dropped; when none does, the node is placed as if it had no
+  hints. So an order that cannot be kept, such as two lists at odds,
+  costs the order and not the rank.
 - **Same rank** is the cell's coordinate along the flow, the member
   placed first fixing it. The members also share one rank number, the
   highest among them, which orders the chains.

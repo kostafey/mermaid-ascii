@@ -156,8 +156,9 @@ func (g *engine) hintQueue(q []action) []action {
 
 // hinted reports whether placing node n at c keeps its hints, as far as
 // the nodes placed so far go. A node outside a set on the first (last)
-// rank does not go before (after) that rank.
-func (g *engine) hinted(n int, c Coord) bool {
+// rank does not go before (after) that rank. Without across, only the
+// ranks count, not the order across the flow (Beside, Order).
+func (g *engine) hinted(n int, c Coord, across bool) bool {
 	if line, _, ok := g.rankLine(n); ok && g.alongFlow(c) != line {
 		return false
 	}
@@ -175,6 +176,9 @@ func (g *engine) hinted(n int, c Coord) bool {
 			}
 			break
 		}
+	}
+	if !across {
+		return true
 	}
 	for _, b := range g.m.Hints.Beside {
 		other := b.A
@@ -196,11 +200,21 @@ func (g *engine) hinted(n int, c Coord) bool {
 		if i < 0 {
 			continue
 		}
+		at := g.acrossFlow(c)
 		for j, m := range l.Nodes {
 			if m == n || !g.nodes[m].placed || g.alongFlow(g.nodes[m].pos) != g.alongFlow(c) {
 				continue
 			}
-			if j < i && g.acrossFlow(c) <= g.acrossFlow(g.nodes[m].pos) || j > i && g.acrossFlow(c) >= g.acrossFlow(g.nodes[m].pos) {
+			// Between the two, room for the members listed between them
+			// that are not placed yet, each with a free cell after it.
+			room := 0
+			for _, b := range l.Nodes[min(i, j)+1 : max(i, j)] {
+				if b != n && b != m && !g.nodes[b].placed {
+					room += g.acrossSize(b) + 1
+				}
+			}
+			mAt := g.acrossFlow(g.nodes[m].pos)
+			if j < i && at < mAt+g.acrossSize(m)+1+room || j > i && mAt < at+g.acrossSize(n)+1+room {
 				return false
 			}
 		}

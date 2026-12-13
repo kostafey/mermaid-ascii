@@ -174,15 +174,17 @@ func (g *engine) findNodePlace(n, parent int) (Coord, int) {
 	}
 
 	// With hints (DESIGN.md §6) only the candidates that keep them count,
-	// and cells along the node's rank are added; when none is free, the
-	// node is placed as if it had none, and the hint is reported later.
+	// and cells along the node's rank are added; when none is free, those
+	// that keep its rank, the order across it dropped; when none of these
+	// either, the node is placed as if it had no hints. A hint not kept is
+	// reported later.
 	var seen map[Coord]bool // lookup only
 	skip := g.nodes[n].try
-	pick := func(list []Coord, hinted bool) (found Coord, viable int, ok bool) {
+	pick := func(list []Coord, hinted, across bool) (found Coord, viable int, ok bool) {
 		seen = map[Coord]bool{}
 		skip = g.nodes[n].try
 		for _, c := range list {
-			if seen[c] || !g.fits(n, c) || !g.clearAround(n, c) || hinted && !g.hinted(n, c) {
+			if seen[c] || !g.fits(n, c) || !g.clearAround(n, c) || hinted && !g.hinted(n, c, across) {
 				continue
 			}
 			seen[c] = true
@@ -198,11 +200,14 @@ func (g *engine) findNodePlace(n, parent int) (Coord, int) {
 		return found, viable, ok
 	}
 	if g.hasHints(n) {
-		if found, viable, ok := pick(append(list, g.hintPlaces(n)...), true); ok {
-			return found, viable
+		places := append(list, g.hintPlaces(n)...)
+		for _, across := range []bool{true, false} {
+			if found, viable, ok := pick(places, true, across); ok {
+				return found, viable
+			}
 		}
 	}
-	found, viable, ok := pick(list, false)
+	found, viable, ok := pick(list, false, false)
 	if ok {
 		return found, viable
 	}

@@ -87,6 +87,7 @@ func ignored(t *testing.T, m graphmodel.Model) []int {
 
 func TestHints(t *testing.T) {
 	const tree = "A --> B\nA --> C\nC --> D\nD --> E\n"
+	const chains = "M --> P\nP --> X\nD --> Q\nQ --> X\nG --> R\nR --> X\n"
 	for _, dir := range []string{"TD", "LR", "BT", "RL"} {
 		for _, tc := range []struct {
 			name    string
@@ -105,6 +106,10 @@ func TestHints(t *testing.T) {
 			{"no constraint", "A --> B\nB --> C\nC --> D\nA --> D\n", []string{"free A D", "same B D"}, 0},
 			{"orders that contradict each other", tree, []string{"same B D", "order B D", "order D B"}, 1},
 			{"a cycle on one rank", "A --> B\nB --> C\nC --> A\n", []string{"same A B C"}, 0},
+			// The middle one is placed last: the first two leave it room.
+			{"three in order, the middle last", chains, []string{"same M D G", "order M D G"}, 0},
+			{"three in order, the middle last, reversed", chains, []string{"same G D M", "order G D M"}, 0},
+			{"three in another order", chains, []string{"same D M G", "order D M G"}, 0},
 		} {
 			t.Run(dir+"/"+tc.name, func(t *testing.T) {
 				m := hinted(t, "graph "+dir+"\n"+tc.src, tc.hints...)

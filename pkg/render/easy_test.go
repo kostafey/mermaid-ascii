@@ -149,7 +149,7 @@ func TestRunEasy(t *testing.T) {
 		{name: "hints written wrong", src: "%% @same-rank A Z\n%% @rank A B\n%% @beside A B C\n%%@order A\ngraph LR\nA --> B\nB --> C",
 			exit: ExitOK, codes: []string{"warning hint-ignored 1", "warning hint-ignored 2", "warning hint-ignored 3", "warning hint-ignored 4"}},
 		{name: "hints at odds", src: "---\ntitle: T\n---\ngraph TD\n%% @same-rank B D\n%% @order B D\n%% @order D B\nA --> B\nA --> C\nC --> D",
-			exit: ExitOK, codes: []string{"warning hint-ignored 5"}},
+			exit: ExitOK, codes: []string{"warning hint-ignored 6"}},
 		{name: "sequence diagrams are upstream's", src: "sequenceDiagram\nA->>B: hi", exit: ExitOK, drawn: "hi"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
