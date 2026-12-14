@@ -190,6 +190,24 @@ multi-cell nodes set by the user are out of scope; the automatic growth
 stays and only the user-set sizes are dropped. A node with edges routed late, across
 a group frame (§5), keeps one free port beyond its ends.
 
+**A fan, top to bottom (not in Graph::Easy).** Graph::Easy grows a block
+across the flow and along it in turn, until all four sides together have
+a port for each edge; the side the flow leaves by gets two or three, and
+the other children go beside the node and above it, against the flow:
+`r -> {a b c d e f g}` came out as a star with `g` above `r`. When the
+flow is south or north, a node with four edges out or more first grows
+across the flow until that side has a port for each, then as before;
+the children then come out in a row below it (`cases/packages`,
+`9_flow_south`), and on the random graphs fewer edges stay unrouted (55
+of 17123, 66 before). Graph::Easy draws `9_flow_south` as such a row
+only because the file sets `edge { start: south; }`, which this layout
+ignores; the rule gives the row without it. East or west the same rule made tall boxes with
+empty rows, a row of a grown node taking three lines at least
+(`4_nodes_6_edges` 23 rows high, half of the box empty; `7_star` 28×33
+instead of 45×21), so there the growth stays Graph::Easy's; so it does
+for edges in, which widened a fan-in node and pushed its sources under
+it (`fan-in-diamond`).
+
 ### 3.2 Ranks
 
 `_assign_ranks` with the orders of ALGORITHM.md §12. Graph::Easy's heap

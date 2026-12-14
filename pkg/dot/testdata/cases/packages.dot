@@ -1,0 +1,23 @@
+// The packages of the fork and the packages each imports (go list, the
+// test and script packages left out): a fan of seven out of render.
+digraph {
+  cmd -> render
+  render -> g
+  render -> er
+  render -> sequence
+  render -> dot
+  render -> grapheasy
+  render -> gridlayout
+  render -> verify
+  g -> diagram
+  g -> graphmodel
+  er -> diagram
+  sequence -> diagram
+  dot -> graphmodel
+  grapheasy -> graphmodel
+  gridlayout -> graphmodel
+  gridlayout -> cells
+  verify -> graphmodel
+  verify -> cells
+  g [label="graph"]
+}

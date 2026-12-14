@@ -15,6 +15,15 @@ package gridlayout
 //
 // where a sink does not count the side the flow points to. A node with
 // edges routed late keeps one free port more (slack).
+//
+// Not in Graph::Easy (fan): top to bottom or bottom to top, a node with
+// four edges out or more first grows across the flow until the side the
+// flow leaves by has a port for each. The alternating growth gives that
+// side two or three ports, so the other children went beside the node
+// and above it, against the flow: r -> {a b c d e f g} came out as a
+// star, with g above r. Left to right the same rule made tall boxes with
+// empty rows, a row of a grown node taking three lines at least
+// (4_nodes_6_edges, 7_star): there the growth stays Graph::Easy's.
 func (g *engine) grow() {
 	for n := range g.nodes {
 		nd := &g.nodes[n]
@@ -24,6 +33,7 @@ func (g *engine) grow() {
 		nd.cx, nd.cy = 1, 1
 		ends, outgoing := nd.outer, nd.outer > 0
 		late := nd.outer > 0
+		outs := 0 // edges to other nodes
 		for _, i := range g.incident[n] {
 			e := g.edges[i]
 			if e.hidden {
@@ -39,6 +49,8 @@ func (g *engine) grow() {
 			}
 			if e.from == e.to {
 				ends--
+			} else if e.from == n {
+				outs++
 			}
 		}
 		if ends+slack(late) < 4 {
@@ -47,6 +59,14 @@ func (g *engine) grow() {
 		size := [2]*int{&nd.cx, &nd.cy}
 		if g.flow == east || g.flow == west {
 			size = [2]*int{&nd.cy, &nd.cx}
+		}
+		// Top to bottom or bottom to top, a node with four edges out or
+		// more first grows across the flow until the side the flow leaves
+		// by has a port for each (fan).
+		if (g.flow == south || g.flow == north) && outs >= 4 {
+			for 1+*size[0]/2 < outs {
+				*size[0] += 2
+			}
 		}
 		for k := 0; ; k++ {
 			free := 0

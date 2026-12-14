@@ -65,12 +65,17 @@ func TestGrow(t *testing.T) {
 		cx, cy int // of node A
 	}{
 		{"three edges stay one cell", graphmodel.TB, []string{"A>B", "A>C", "A>D"}, 1, 1},
-		{"four edges, a source", graphmodel.TB, []string{"A>B", "A>C", "A>D", "A>E"}, 1, 1},
-		{"five edges grow across a top-down flow", graphmodel.TB, []string{"A>B", "A>C", "A>D", "A>E", "A>F"}, 3, 1},
+		{"four edges, a source", graphmodel.LR, []string{"A>B", "A>C", "A>D", "A>E"}, 1, 1},
 		{"five edges grow across a left-right flow", graphmodel.LR, []string{"A>B", "A>C", "A>D", "A>E", "A>F"}, 1, 3},
 		{"a sink does not count its front side", graphmodel.LR, []string{"B>A", "C>A", "D>A", "E>A"}, 1, 3},
 		{"a self-loop counts once", graphmodel.TB, []string{"A>A", "A>B", "A>C"}, 1, 1},
-		{"nine edges: 3x1, 3x3, 5x3", graphmodel.TB, []string{"A>B", "A>C", "A>D", "A>E", "A>F", "A>G", "A>H", "A>I", "A>J"}, 5, 3},
+		{"nine edges: 1x3, 3x3, 3x5", graphmodel.LR, []string{"A>B", "A>C", "A>D", "A>E", "A>F", "A>G", "A>H", "A>I", "A>J"}, 3, 5},
+		// A fan top to bottom: a port for each edge out below (fan).
+		{"a fan of four, top to bottom", graphmodel.TB, []string{"A>B", "A>C", "A>D", "A>E"}, 7, 1},
+		{"a fan of five, top to bottom", graphmodel.TB, []string{"A>B", "A>C", "A>D", "A>E", "A>F"}, 9, 1},
+		{"a fan of four, bottom to top", graphmodel.BT, []string{"A>B", "A>C", "A>D", "A>E"}, 7, 1},
+		{"three edges out are no fan", graphmodel.TB, []string{"A>B", "A>C", "A>D", "E>A"}, 1, 1},
+		{"edges in are no fan", graphmodel.TB, []string{"B>A", "C>A", "D>A", "E>A"}, 3, 1},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			m := testModel(tc.edges...)
@@ -154,12 +159,16 @@ A─B`},
 │B
 ││
 └A`},
-		{"a grown node takes five edges", graphmodel.TB, []string{"A>B", "A>C", "A>D", "A>E", "A>F"}, `
-..F....
-..│....
-D─AAA─E
-..│.│..
-..B.C..`},
+		{"a grown node takes five edges", graphmodel.LR, []string{"A>B", "A>C", "A>D", "A>E", "A>F"}, `
+E─A─B
+..A..
+F─A─C
+..│..
+..D..`},
+		{"a fan of five top to bottom: the children in a row below", graphmodel.TB, []string{"A>B", "A>C", "A>D", "A>E", "A>F"}, `
+AAAAAAAAA
+│.│.│.│.│
+B.C.D.E.F`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			m := testModel(tc.edges...)
